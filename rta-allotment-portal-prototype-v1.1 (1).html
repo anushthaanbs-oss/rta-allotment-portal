@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RTA Allotment Portal — Interactive Prototype Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1B2A41;          /* deep navy — text & admin chrome */
+  --ink-soft:#4A5A72;
+  --paper:#F5F6F8;        /* canvas background */
+  --card:#FFFFFF;
+  --crimson:#B5122E;      /* Nepal-flag crimson — brand accent */
+  --crimson-soft:#FBEBEE;
+  --teal:#0E7C66;         /* allotted / success */
+  --teal-soft:#E7F4F0;
+  --amber:#A16A12;        /* pending / review */
+  --amber-soft:#FBF3E2;
+  --line:#E3E7ED;
+  --rail:#141E2E;         /* prototype rail */
+  --rail-hi:#22314A;
+  --radius:10px;
+  --mono:'IBM Plex Mono',monospace;
+  --body:'IBM Plex Sans',system-ui,sans-serif;
+  --display:'Archivo',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--body);background:var(--rail);color:var(--ink);font-size:15px}
+
+/* ============ prototype chrome (the "Figma frame") ============ */
+.proto{display:flex;height:100vh;overflow:hidden}
+.rail{width:252px;min-width:252px;background:var(--rail);color:#C7D0DE;display:flex;flex-direction:column;border-right:1px solid #2A3852}
+.rail-head{padding:18px 18px 12px}
+.rail-head .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#7C8BA5}
+.rail-head h1{font-family:var(--display);font-weight:700;font-size:16px;color:#fff;margin-top:6px;line-height:1.3}
+.mode-switch{display:flex;gap:6px;padding:0 18px 14px}
+.mode-switch button{flex:1;font-family:var(--mono);font-size:11px;letter-spacing:.06em;padding:7px 0;border-radius:6px;border:1px solid #33456A;background:transparent;color:#9AA9C2;cursor:pointer}
+.mode-switch button.on{background:var(--crimson);border-color:var(--crimson);color:#fff}
+.rail-scroll{flex:1;overflow-y:auto;padding:4px 10px 10px}
+.rail-group{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#61708C;padding:12px 10px 6px}
+.frame-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 10px;border-radius:7px;border:0;background:transparent;color:#C7D0DE;cursor:pointer;font-family:var(--body);font-size:13.5px}
+.frame-item:hover{background:var(--rail-hi)}
+.frame-item.on{background:var(--rail-hi);color:#fff;box-shadow:inset 2px 0 0 var(--crimson)}
+.frame-item .fnum{font-family:var(--mono);font-size:10px;color:#61708C;min-width:22px}
+.frame-item.on .fnum{color:#E58AA0}
+.rail-foot{padding:12px 18px;border-top:1px solid #2A3852}
+.tour-btn{width:100%;padding:10px;border-radius:8px;border:0;background:#fff;color:var(--ink);font-family:var(--display);font-weight:700;font-size:13px;cursor:pointer}
+.tour-btn:hover{background:#EDF0F5}
+
+/* ============ canvas ============ */
+.canvas{flex:1;display:flex;flex-direction:column;background:var(--paper);min-width:0}
+.canvas-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 22px;background:#fff;border-bottom:1px solid var(--line)}
+.crumb{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);letter-spacing:.04em}
+.crumb b{color:var(--crimson);font-weight:600}
+.device{display:flex;gap:6px}
+.device button{font-family:var(--mono);font-size:11px;padding:5px 11px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);cursor:pointer}
+.device button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.canvas-scroll{flex:1;overflow-y:auto;padding:26px 22px 90px;display:flex;justify-content:center}
+.screen{width:100%;max-width:980px;transition:max-width .25s ease}
+.screen.mobile{max-width:400px}
+
+/* annotation bar (walkthrough captions) */
+.caption{position:fixed;left:276px;right:24px;bottom:16px;background:var(--ink);color:#fff;border-radius:12px;padding:13px 18px;display:none;align-items:center;gap:16px;box-shadow:0 10px 30px rgba(20,30,46,.35);z-index:50}
+.caption.show{display:flex}
+.caption .cnum{font-family:var(--mono);font-size:11px;color:#E58AA0;white-space:nowrap}
+.caption p{flex:1;font-size:13.5px;line-height:1.45;color:#DCE3EE}
+.caption .cbtns{display:flex;gap:8px}
+.caption button{font-family:var(--mono);font-size:11px;padding:7px 13px;border-radius:7px;border:1px solid #3A4B6E;background:transparent;color:#C7D0DE;cursor:pointer;white-space:nowrap}
+.caption button.primary{background:var(--crimson);border-color:var(--crimson);color:#fff}
+
+/* ============ shared mock components ============ */
+.mock{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(27,42,65,.06)}
+.note{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin:10px 4px 0;line-height:1.5}
+.note b{color:var(--crimson);font-weight:600}
+
+/* public portal chrome */
+.site-head{background:#fff;border-bottom:3px solid var(--crimson);padding:14px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:34px;height:34px;border-radius:8px;background:var(--crimson);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:15px}
+.logo-name{font-family:var(--display);font-weight:700;font-size:15px;line-height:1.15}
+.logo-name span{display:block;font-family:var(--mono);font-weight:400;font-size:9.5px;color:var(--ink-soft);letter-spacing:.1em;text-transform:uppercase}
+.site-nav{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
+.site-nav a{font-size:12.5px;font-weight:500;color:var(--ink-soft);text-decoration:none;padding:7px 10px;border-radius:6px;cursor:pointer}
+.site-nav a.on{color:var(--crimson);background:var(--crimson-soft);font-weight:600}
+.screen.mobile .site-nav{display:none}
+.burger{display:none;margin-left:auto;font-size:20px;background:none;border:0;cursor:pointer;color:var(--ink)}
+.screen.mobile .burger{display:block}
+
+.hero{background:linear-gradient(120deg,var(--ink) 0%,#27395C 100%);color:#fff;padding:30px 24px}
+.hero .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#F0A9B9;background:rgba(181,18,46,.25);border:1px solid rgba(240,169,185,.35);display:inline-block;padding:4px 10px;border-radius:99px}
+.hero h2{font-family:var(--display);font-weight:800;font-size:26px;margin:12px 0 6px;line-height:1.2}
+.hero p{color:#B9C4D6;font-size:13.5px;max-width:520px;line-height:1.5}
+.hero .cta{display:inline-block;margin-top:16px;background:var(--crimson);color:#fff;font-family:var(--display);font-weight:700;font-size:13.5px;padding:11px 20px;border-radius:8px;border:0;cursor:pointer}
+.notice-strip{background:var(--amber-soft);border-top:1px solid #EADFC2;border-bottom:1px solid #EADFC2;padding:9px 24px;font-size:12.5px;color:var(--amber);display:flex;gap:10px;align-items:center}
+.notice-strip .dot{width:7px;height:7px;border-radius:99px;background:var(--amber);flex:none;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.module-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:22px 24px}
+.screen.mobile .module-grid{grid-template-columns:1fr}
+.mod-card{border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;background:#fff;text-align:left}
+.mod-card:hover{border-color:var(--crimson);box-shadow:0 3px 10px rgba(181,18,46,.08)}
+.mod-card .mi{font-family:var(--mono);font-size:10px;color:var(--crimson);letter-spacing:.1em;text-transform:uppercase}
+.mod-card h4{font-family:var(--display);font-weight:700;font-size:14px;margin:5px 0 4px}
+.mod-card p{font-size:11.5px;color:var(--ink-soft);line-height:1.45}
+.site-foot{border-top:1px solid var(--line);padding:16px 24px;font-size:11.5px;color:var(--ink-soft);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+/* search module layout */
+.mod-head{padding:22px 24px 0}
+.mod-head .mi{font-family:var(--mono);font-size:10.5px;color:var(--crimson);letter-spacing:.12em;text-transform:uppercase}
+.mod-head h3{font-family:var(--display);font-weight:800;font-size:21px;margin:6px 0 4px}
+.mod-head p{font-size:13px;color:var(--ink-soft);line-height:1.5;max-width:560px}
+.search-card{margin:18px 24px 22px;border:1px solid var(--line);border-radius:12px;padding:18px;background:#FBFCFD}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--ink)}
+.field select,.field input{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;font-size:14px;font-family:var(--body);background:#fff;color:var(--ink)}
+.field input.boid{font-family:var(--mono);letter-spacing:.12em;font-size:15px}
+.field select:focus,.field input:focus{outline:none;border-color:var(--crimson)}
+.digit-count{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);margin-top:5px}
+.digit-count.ok{color:var(--teal)}
+.digit-count.bad{color:var(--crimson)}
+.or-row{display:flex;align-items:center;gap:10px;margin:4px 0 14px;color:var(--ink-soft);font-family:var(--mono);font-size:10.5px;letter-spacing:.1em}
+.or-row::before,.or-row::after{content:"";flex:1;height:1px;background:var(--line)}
+.search-btn{width:100%;padding:12px;border:0;border-radius:8px;background:var(--crimson);color:#fff;font-family:var(--display);font-weight:700;font-size:14.5px;cursor:pointer}
+.search-btn:hover{background:#980F26}
+.samples{margin-top:12px;font-size:11.5px;color:var(--ink-soft)}
+.samples .chip{display:inline-block;font-family:var(--mono);font-size:11px;background:#fff;border:1px dashed #C4CBD6;border-radius:6px;padding:3px 8px;margin:4px 4px 0 0;cursor:pointer;color:var(--ink)}
+.samples .chip:hover{border-color:var(--crimson);color:var(--crimson)}
+
+/* result panel */
+.result{margin:0 24px 24px;border-radius:12px;padding:18px;display:none}
+.result.show{display:block;animation:pop .2s ease}
+@keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.result.allotted{background:var(--teal-soft);border:1.5px solid #BBDGD3;border:1.5px solid #B9DED4}
+.result.rejected{background:var(--crimson-soft);border:1.5px solid #EFC2CB}
+.result.notfound{background:#F0F2F5;border:1.5px solid var(--line)}
+.status-line{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.status-badge{font-family:var(--display);font-weight:800;font-size:15px;padding:6px 14px;border-radius:99px}
+.status-badge.g{background:var(--teal);color:#fff}
+.status-badge.r{background:var(--crimson);color:#fff}
+.status-badge.n{background:var(--ink-soft);color:#fff}
+.status-sub{font-size:12px;color:var(--ink-soft)}
+.kv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kv{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kv .k{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.kv .v{font-family:var(--display);font-weight:700;font-size:16px;margin-top:3px}
+.kv .v.mono{font-family:var(--mono);font-weight:600;font-size:13px}
+.kv .v.big{color:var(--teal);font-size:20px}
+.result-msg{font-size:13px;line-height:1.55;color:var(--ink)}
+.result-msg b{font-family:var(--display)}
+.action-note{margin-top:12px;background:#fff;border-left:3px solid var(--amber);border-radius:6px;padding:10px 12px;font-size:12.5px;line-height:1.5;color:var(--ink)}
+
+/* tables */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff}
+.tbl th{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;text-align:left;color:var(--ink-soft);padding:9px 12px;border-bottom:1.5px solid var(--line);background:#FBFCFD}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line)}
+.tbl td.mono{font-family:var(--mono);font-size:12px}
+.tbl tr:last-child td{border-bottom:0}
+.pill{font-family:var(--mono);font-size:10px;padding:3px 9px;border-radius:99px;letter-spacing:.05em}
+.pill.g{background:var(--teal-soft);color:var(--teal)}
+.pill.r{background:var(--crimson-soft);color:var(--crimson)}
+.pill.a{background:var(--amber-soft);color:var(--amber)}
+.pill.b{background:#E8EDF6;color:#33507E}
+
+/* ============ admin chrome ============ */
+.adm{display:flex;min-height:560px}
+.adm-side{width:190px;min-width:190px;background:var(--ink);color:#B9C4D6;padding:14px 0}
+.screen.mobile .adm-side{display:none}
+.adm-logo{padding:4px 16px 14px;font-family:var(--display);font-weight:700;color:#fff;font-size:13.5px;border-bottom:1px solid #2A3852;margin-bottom:8px}
+.adm-logo span{display:block;font-family:var(--mono);font-weight:400;font-size:9px;letter-spacing:.12em;color:#7C8BA5;text-transform:uppercase;margin-top:2px}
+.adm-nav a{display:block;padding:8px 16px;font-size:12.5px;cursor:pointer}
+.adm-nav a.on{background:#22314A;color:#fff;box-shadow:inset 2px 0 0 var(--crimson)}
+.adm-main{flex:1;padding:18px 20px;min-width:0}
+.adm-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap}
+.adm-top h3{font-family:var(--display);font-weight:800;font-size:18px}
+.adm-user{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-soft)}
+.avatar{width:28px;height:28px;border-radius:99px;background:var(--crimson);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;font-size:11px}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.screen.mobile .stat-row{grid-template-columns:repeat(2,1fr)}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.stat .v{font-family:var(--display);font-weight:800;font-size:22px;margin-top:4px}
+.stat .d{font-size:10.5px;color:var(--teal);margin-top:2px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.panel-h{padding:11px 14px;border-bottom:1px solid var(--line);font-family:var(--display);font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.btn{font-family:var(--display);font-weight:700;font-size:12px;padding:8px 14px;border-radius:7px;border:0;cursor:pointer}
+.btn.p{background:var(--crimson);color:#fff}
+.btn.s{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.g{background:var(--teal);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.stepper{display:flex;gap:0;margin-bottom:16px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.step{flex:1;padding:10px 12px;font-size:11.5px;border-right:1px solid var(--line);color:var(--ink-soft);position:relative}
+.step:last-child{border-right:0}
+.step .sn{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:2px}
+.step b{font-family:var(--display);font-size:12.5px;color:var(--ink)}
+.step.done{background:var(--teal-soft)}.step.done .sn{color:var(--teal)}
+.step.now{background:var(--amber-soft)}.step.now .sn{color:var(--amber)}
+.dropzone{border:2px dashed #C4CBD6;border-radius:10px;padding:26px;text-align:center;color:var(--ink-soft);font-size:13px;margin:14px;cursor:pointer}
+.dropzone:hover{border-color:var(--crimson);color:var(--crimson)}
+.dropzone .fn{font-family:var(--mono);font-size:12px;color:var(--ink);margin-top:6px}
+.vrep{margin:0 14px 14px;display:none}
+.vrep.show{display:block;animation:pop .2s ease}
+.vitem{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.vitem:last-child{border-bottom:0}
+.vicon{font-family:var(--mono);font-size:11px;min-width:44px;text-align:center;border-radius:5px;padding:2px 0}
+.vicon.ok{background:var(--teal-soft);color:var(--teal)}
+.vicon.warn{background:var(--amber-soft);color:var(--amber)}
+.vicon.err{background:var(--crimson-soft);color:var(--crimson)}
+.toast{position:fixed;top:18px;right:18px;background:var(--ink);color:#fff;font-size:13px;padding:12px 18px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:none;z-index:99}
+.toast.show{display:block;animation:pop .2s ease}
+.toast b{color:#7EE0C6;font-family:var(--display)}
+
+/* login */
+.login-wrap{display:flex;justify-content:center;padding:50px 20px;background:linear-gradient(120deg,var(--ink),#27395C)}
+.login-card{background:#fff;border-radius:14px;padding:26px;width:100%;max-width:360px}
+.login-card h3{font-family:var(--display);font-weight:800;font-size:18px;margin-bottom:2px}
+.login-card .sub{font-size:12px;color:var(--ink-soft);margin-bottom:18px}
+.otp-row{display:flex;gap:8px;margin-bottom:14px}
+.otp-row input{flex:1;text-align:center;font-family:var(--mono);font-size:18px;padding:10px 0;border:1.5px solid var(--line);border-radius:8px}
+
+/* application form (modeled on paper form no. 821) */
+.form-band{margin:18px 24px 0;border-radius:12px 12px 0 0;background:var(--crimson);color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.form-band h4{font-family:var(--display);font-weight:800;font-size:15px}
+.form-band .fno{font-family:var(--mono);font-size:11px;background:#fff;color:var(--crimson);padding:4px 10px;border-radius:6px;font-weight:600;white-space:nowrap}
+.apply-card{margin:0 24px 22px;border:1.5px solid var(--crimson);border-radius:12px;padding:18px;background:#FFFDFC}
+.lipo-picker{margin:18px 24px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.lipo-picker-h{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.lipo-picker-h .hint{letter-spacing:0;text-transform:none;color:var(--ink-soft);font-size:11px}
+.lipo-picker-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lipo-card{text-align:left;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;transition:all .12s;font-family:var(--body)}
+.lipo-card:hover{border-color:var(--crimson)}
+.lipo-card.on{border-color:var(--crimson);background:var(--crimson-soft)}
+.lipo-code{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);letter-spacing:.04em}
+.lipo-name{font-family:var(--display);font-weight:700;font-size:14px;color:var(--ink);margin-top:3px;line-height:1.3}
+.lipo-meta{font-size:11.5px;color:var(--ink-soft);margin-top:4px}
+.lipo-card.on .lipo-name{color:var(--crimson)}
+.lipo-card .lipo-open-tag{display:inline-block;font-family:var(--mono);font-size:9.5px;background:var(--teal-soft);color:var(--teal);padding:1px 6px;border-radius:4px;margin-left:6px;letter-spacing:.04em}
+.fset{border:1px solid var(--line);border-radius:10px;padding:14px 14px 4px;margin-bottom:14px;background:#fff}
+.fset-h{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--crimson);margin-bottom:12px}
+.fset-h span{letter-spacing:0;text-transform:none;color:var(--ink-soft)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.form-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 14px}
+.screen.mobile .form-grid,.screen.mobile .form-grid3{grid-template-columns:1fr}
+.calc{display:flex;gap:16px;flex-wrap:wrap;background:var(--crimson-soft);border:1px solid #EFC2CB;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12.5px}
+.upl{display:flex;gap:10px;flex-wrap:wrap;padding-bottom:12px}
+.upl-item{flex:1;min-width:160px;border:1.5px dashed #C4CBD6;border-radius:8px;padding:12px;text-align:center;font-size:11.5px;color:var(--ink-soft);cursor:pointer;background:#fff;line-height:1.5}
+.upl-item:hover{border-color:var(--crimson);color:var(--crimson)}
+.upl-item.ok{border-style:solid;border-color:var(--teal);color:var(--teal);background:var(--teal-soft)}
+.sof-row{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;padding-bottom:12px}
+.sof-row label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.decl{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:var(--ink-soft);line-height:1.55;margin:2px 0 14px;cursor:pointer}
+@media (max-width:860px){
+  .rail{position:fixed;z-index:60;height:100%;transform:translateX(-100%);transition:transform .2s}
+  .rail.open{transform:none}
+  .caption{left:16px}
+  .canvas-top .crumb{font-size:10px}
+  .rail-toggle{display:inline-flex !important}
+}
+.rail-toggle{display:none;font-family:var(--mono);font-size:11px;padding:5px 10px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="proto">
+  <aside class="rail" id="rail">
+    <div class="rail-head">
+      <div class="kicker">Interactive prototype · v0.1</div>
+      <h1>RTA Allotment Portal<br>Sample Walkthrough</h1>
+    </div>
+    <div class="mode-switch">
+      <button id="modePublic" class="on" onclick="setMode('public')">INVESTOR</button>
+      <button id="modeAdmin" onclick="setMode('admin')">ADMIN</button>
+    </div>
+    <div class="rail-scroll" id="frameList"></div>
+    <div class="rail-foot">
+      <button class="tour-btn" onclick="startTour()">▶ Start guided walkthrough</button>
+    </div>
+  </aside>
+
+  <main class="canvas">
+    <div class="canvas-top">
+      <button class="rail-toggle" onclick="document.getElementById('rail').classList.toggle('open')">☰ Screens</button>
+      <div class="crumb" id="crumb"></div>
+      <div class="device">
+        <button id="devDesk" class="on" onclick="setDevice('desktop')">Desktop</button>
+        <button id="devMob" onclick="setDevice('mobile')">Mobile</button>
+      </div>
+    </div>
+    <div class="canvas-scroll">
+      <div class="screen" id="screen"></div>
+    </div>
+  </main>
+</div>
+
+<div class="caption" id="caption">
+  <span class="cnum" id="capNum"></span>
+  <p id="capText"></p>
+  <div class="cbtns">
+    <button onclick="endTour()">Exit</button>
+    <button onclick="tourStep(-1)">← Back</button>
+    <button class="primary" onclick="tourStep(1)">Next →</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* ================= sample data ================= */
+const DB = {
+  ipo: {
+    '1301370000112233': {name:'S***a K.C.', applied:50, allotted:10, refund:'NPR 4,000.00', price:'NPR 100'},
+    '1301370000778899': {name:'R***h Shrestha', applied:10, allotted:10, refund:'NPR 0.00', price:'NPR 100'},
+    '1301370000445566': {status:'not_allotted'}
+  },
+  auction: {
+    '1301370000112233': {name:'S***a K.C.', bidUnits:200, allotted:200, bidPrice:'NPR 312', payable:'NPR 62,400.00'},
+    '1301370000445566': {status:'not_allotted'}
+  },
+  right: {
+    '1301370000112233': {name:'S***a K.C.', allotted:60},
+    '1301370000445566': {status:'not_allotted'}
+  },
+  elig: {
+    '1301370000112233': {name:'S***a K.C.', holding:120, ratio:'10:6', entitled:72, record:'2083-02-15', window:'2083-03-01 to 2083-03-21'},
+    'SH-004521': {name:'M***a Gurung', holding:500, ratio:'10:6', entitled:300, record:'2083-02-15', window:'2083-03-01 to 2083-03-21'}
+  },
+  rts: {
+    'RTA-2083-00912': {type:'Share transmission (deceased holder)', date:'2083-01-22', status:'Rejected', reason:'Relationship certificate not notarised', action:'Resubmit with notarised relationship certificate from the ward office.'},
+    '1301370000445566': {type:'Name correction', date:'2083-02-04', status:'Rejected', reason:'Citizenship copy illegible', action:'Submit a clear scanned copy of citizenship certificate (both sides).'}
+  },
+  ips: {
+    '1301370000112233': {amount:'NPR 2,340.50', year:'FY 2081/82', reason:'Name mismatch with bank record', action:'Update your bank account name through your DP (MeroShare → My Details), then submit a re-payment request.'},
+    '1301370000445566': {amount:'NPR 812.00', year:'FY 2080/81', reason:'Account closed', action:'Register an active bank account with your DP, then submit a re-payment request.'}
+  },
+  unclaimed: {
+    '1301370000112233': [
+      {fy:'2078/79', declared:'NPR 1,500.00', tax:'NPR 75.00', net:'NPR 1,425.00', deadline:'2084-04-01'},
+      {fy:'2079/80', declared:'NPR 1,800.00', tax:'NPR 90.00', net:'NPR 1,710.00', deadline:'2085-04-01'},
+      {fy:'2081/82', declared:'NPR 2,340.50', tax:'NPR 117.03', net:'NPR 2,223.47', deadline:'2087-04-01'}
+    ]
+  }
+};
+const co = {
+  ipo:['Himal Hydropower Ltd. — IPO 2083','Sagarmatha Microfinance — IPO 2082'],
+  local:['Mount NIMB ACE Cement (Locally Affected)','Mount NIMB ACE Cement (Locally Most Affected)'],
+  auction:['Sagarmatha Finance — FPO Auction 2083','Annapurna Insurance — Promoter Auction'],
+  right:['Gandaki Bikas Bank — Right 10:6 (Unsubscribed Auction)'],
+  elig:['Gandaki Bikas Bank — Right Share 10:6 (2083)'],
+  rts:['Himal Hydropower Ltd.','Gandaki Bikas Bank'],
+  ips:['Himal Hydropower Ltd. — Cash Dividend FY 2081/82','Gandaki Bikas Bank — Cash Dividend FY 2080/81'],
+  unclaimed:['Himal Hydropower Ltd.','Gandaki Bikas Bank']
+};
+
+/* ================= shared render helpers ================= */
+const opt = arr => arr.map(c=>`<option>${c}</option>`).join('');
+function siteHead(active){
+  const items=['Home','IPO','Local IPO','Apply','Auction','Eligibility','Rejections','Dividends'];
+  const map={'Home':'p_landing','IPO':'p_ipo','Local IPO':'p_local','Apply':'p_apply','Auction':'p_auction','Eligibility':'p_elig','Rejections':'p_rts','Dividends':'p_unclaimed'};
+  return `<div class="site-head">
+    <div class="logo"><div class="logo-mark">EC</div>
+      <div class="logo-name">NIMB ACE Capital Ltd.<span>Merchant Banker · Registrar to Share</span></div></div>
+    <nav class="site-nav">${items.map(i=>`<a class="${i===active?'on':''}" onclick="go('${map[i]}')">${i}</a>`).join('')}</nav>
+    <button class="burger">☰</button>
+  </div>`;
+}
+function boidField(id,label='Enter your 16-digit BOID'){
+  return `<div class="field"><label>${label}</label>
+    <input class="boid" id="${id}" maxlength="16" inputmode="numeric" placeholder="1301XXXXXXXXXXXX"
+      oninput="this.value=this.value.replace(/[^0-9]/g,''); digitCount('${id}')">
+    <div class="digit-count" id="${id}_count">0 / 16 digits</div></div>`;
+}
+function digitCount(id){
+  const el=document.getElementById(id), c=document.getElementById(id+'_count');
+  c.textContent=el.value.length+' / 16 digits';
+  c.className='digit-count '+(el.value.length===16?'ok':(el.value.length>0?'bad':''));
+}
+function sampleChips(id,vals,fn){
+  return `<div class="samples">Try a sample: ${vals.map(v=>
+    `<span class="chip" onclick="fillAndSearch('${id}','${v}','${fn}')">${v}</span>`).join('')}</div>`;
+}
+function fillAndSearch(id,val,fn){
+  const el=document.getElementById(id); el.value=val;
+  if(document.getElementById(id+'_count')) digitCount(id);
+  window[fn]();
+}
+function kv(k,v,cls=''){return `<div class="kv"><div class="k">${k}</div><div class="v ${cls}">${v}</div></div>`}
+function footNote(){return `<div class="site-foot"><span>© 2083 NIMB ACE Capital Ltd. · Regulated by SEBON</span><span>Kamaladi, Kathmandu · info@NIMB ACEcapital.com.np · ☎ 01-4XXXXXX</span></div>`}
+
+/* generic result renderers */
+function showResult(boxId,type,html){
+  const b=document.getElementById(boxId);
+  b.className='result show '+type; b.innerHTML=html;
+}
+function notFound(boxId,msg){
+  showResult(boxId,'notfound',`<div class="status-line"><span class="status-badge n">No Result Found</span></div>
+  <div class="result-msg">${msg||'This BOID was not found in the records for the selected issue. Please confirm the company selected, check the BOID for typos, or contact our helpdesk if you believe this is an error.'}</div>`);
+}
+function invalid(boxId){
+  showResult(boxId,'rejected',`<div class="status-line"><span class="status-badge r">Invalid BOID</span></div>
+  <div class="result-msg">A BOID must be exactly <b>16 numeric digits</b>. Please check and try again.</div>`);
+}
+
+/* ================= PUBLIC SCREENS ================= */
+const publicScreens = [
+{id:'p_landing', label:'Landing page', group:'Investor portal', render:()=>`
+  <div class="mock">
+    ${siteHead('Home')}
+    <div class="hero">
+      <span class="tag">Result published · 2083-03-12</span>
+      <h2>Himal Hydropower Ltd. — IPO allotment result is out</h2>
+      <p>Check your allotment in seconds with your 16-digit BOID. No login, no queue — results for every issue managed by NIMB ACE Capital, in one place.</p>
+      <button class="cta" onclick="go('p_ipo')">Check IPO result →</button>
+    </div>
+    <div class="notice-strip"><span class="dot"></span> Notice: Right-share application window for Gandaki Bikas Bank (10:6) opens 2083-03-01 — check your eligibility below.</div>
+    <div class="module-grid">
+      <button class="mod-card" onclick="go('p_ipo')"><div class="mi">Module 01</div><h4>IPO Share</h4><p>Check allotment result for public IPO issues by BOID.</p></button>
+      <button class="mod-card" onclick="go('p_local')"><div class="mi">Module 02</div><h4>Local IPO Share</h4><p>Results for locally-affected resident quota, by application number.</p></button>
+      <button class="mod-card" style="border-color:var(--crimson);background:var(--crimson-soft)" onclick="go('p_apply')"><div class="mi">Module 02a · New</div><h4>Apply — Local IPO</h4><p>Online application form for locally-affected residents (Form no. 821).</p></button>
+      <button class="mod-card" onclick="go('p_auction')"><div class="mi">Module 03</div><h4>Auction</h4><p>Bid-price allotments — allotted units and bid price per bidder.</p></button>
+      <button class="mod-card" onclick="go('p_elig')"><div class="mi">Module 04</div><h4>Right Eligibility</h4><p>Shareholder name, holding kitta, ratio and entitled units.</p></button>
+      <button class="mod-card" onclick="go('p_rts')"><div class="mi">Module 05</div><h4>RTS / RTA Rejections</h4><p>Why your registrar service request was rejected, and how to fix it.</p></button>
+      <button class="mod-card" onclick="go('p_ips')"><div class="mi">Module 06</div><h4>IPS Rejections</h4><p>Bounced dividend payments and how to reclaim them.</p></button>
+      <button class="mod-card" onclick="go('p_unclaimed')"><div class="mi">Module 07</div><h4>Unclaimed Dividends</h4><p>Year-by-year unclaimed dividends by fiscal year and net pay.</p></button>
+      <button class="mod-card" onclick="startTour()"><div class="mi">Prototype</div><h4>▶ Guided walkthrough</h4><p>Step through every screen with annotations.</p></button>
+    </div>
+    ${footNote()}
+  </div>
+  <p class="note"><b>Spec §6.1</b> — Branded header, hero for the active issue, admin-controlled notice strip, and one card per search module. Fully responsive (toggle Mobile above).</p>`},
+
+{id:'p_ipo', label:'IPO result checker', group:'Investor portal', render:()=>`
+  <div class="mock">
+    ${siteHead('IPO')}
+    <div class="mod-head"><div class="mi">Module 01 · IPO Share</div><h3>Check IPO allotment result</h3>
+      <p>Select the issue and enter your BOID. Your result appears instantly below — applied units and allotted units.</p></div>
+    <div class="search-card">
+      <div class="field"><label>Company / issue</label><select>${opt(co.ipo)}</select></div>
+      ${boidField('ipoBoid')}
+      <button class="search-btn" onclick="searchIPO()">Check result</button>
+      ${sampleChips('ipoBoid',['1301370000112233','1301370000778899','1301370000445566','1301370000999999'],'searchIPO')}
+    </div>
+    <div class="result" id="ipoResult"></div>
+    ${footNote()}
+  </div>
+  <p class="note"><b>Spec §6.2 (v1.1)</b> — Client-side BOID validation (numeric, exactly 16). Three states designed explicitly: <b>Allotted</b>, <b>Not Allotted</b>, <b>Not Found</b>. Applicant name masked per policy. <b>v1.1 change:</b> issue price and refund amount are captured in the CSV upload for audit but no longer displayed publicly.</p>`},
+
+{id:'p_local', label:'Local IPO checker', group:'Investor portal', render:()=>`
+  <div class="mock">
+    ${siteHead('Local IPO')}
+    <div class="mod-head"><div class="mi">Module 02 · Local IPO Share</div><h3>Locally-affected quota result</h3>
+      <p>For residents of project-affected districts. Search by <b>application number</b> — this quota is a separate allocation from the public IPO.</p>
+      <p style="margin-top:6px"><a style="color:var(--crimson);font-weight:600;cursor:pointer;font-size:13px" onclick="go('p_apply')">Haven't applied yet? Fill the online application form →</a></p></div>
+    <div class="search-card">
+      <div class="field"><label>Company / quota</label><select>${opt(co.local)}</select></div>
+      <div class="field"><label>Application number</label>
+        <input class="boid" id="localApp" placeholder="e.g. MEC-LA-004512"></div>
+      <button class="search-btn" onclick="searchLocal()">Check result</button>
+      ${sampleChips('localApp',['MEC-LA-004512','MEC-LA-009999'],'searchLocal')}
+    </div>
+    <div class="result" id="localResult"></div>
+    ${footNote()}
+  </div>
+  <p class="note"><b>Spec §6.3</b> — Same UI pattern as IPO, but a separate dataset per quota (Locally Affected vs Locally Most Affected) and searched by application number instead of BOID.</p>`},
+
+{id:'p_apply', label:'Apply — Local IPO', group:'Investor portal', render:()=>{
+  const iss = LOCAL_IPO_ISSUES[currentLipoIssue];
+  const openIssues = Object.values(LOCAL_IPO_ISSUES);
+  return `
+  <div class="mock">
+    ${siteHead('Apply')}
+    <div class="mod-head"><div class="mi">Module 02a · Local IPO Application</div><h3>Apply for the locally-affected quota</h3>
+      <p>Digital version of the paper <b>साधारण शेयर खरीद दरखास्त फाराम</b>. Residents of project-affected districts apply directly through the issue manager. <b>v1.1:</b> pick the company you're applying to below — the form re-renders with that company's price, kitta limits, quotas and prospectus.</p></div>
+
+    <div class="lipo-picker">
+      <div class="lipo-picker-h"><span>Choose the company you're applying to <span class="hint">— admin publishes issues from Issue master; only published Local IPO issues appear here</span></span><span class="hint">${openIssues.length} open</span></div>
+      <div class="lipo-picker-cards">
+        ${openIssues.map(i=>`
+        <button class="lipo-card ${i.code===currentLipoIssue?'on':''}" data-code="${i.code}" onclick="pickLipoIssue('${i.code}')">
+          <div class="lipo-code">${i.code}<span class="lipo-open-tag">OPEN</span></div>
+          <div class="lipo-name">${i.company}</div>
+          <div class="lipo-meta">Rs. ${i.price}/share · ${i.minKitta}–${i.maxKitta.toLocaleString('en-IN')} kitta · ${i.quotas.length} quota${i.quotas.length>1?'s':''}</div>
+        </button>`).join('')}
+      </div>
+      <div style="margin-top:10px;font-size:11.5px;color:var(--ink-soft)">
+        <b style="color:var(--ink)">Project-affected districts (selected issue):</b> <span id="lipoDistricts">${iss.projectDistricts}</span>
+      </div>
+    </div>
+
+    <div class="form-band">
+      <div><h4 id="lipoCompanyName">${iss.company} — Ordinary Share Purchase Application</h4>
+        <div style="font-family:var(--mono);font-size:10.5px;opacity:.9;margin-top:4px" id="lipoIssueMeta">Issue & sales manager: NIMB ACE Capital Ltd. · Rs. ${iss.price} per share · Min ${iss.minKitta} kitta · Max ${iss.maxKitta.toLocaleString('en-IN')} kitta</div></div>
+      <span class="fno" id="lipoFno">${iss.formNo}</span>
+    </div>
+    <div class="apply-card">
+      <div class="fset"><div class="fset-h">1 · Issue & applied shares</div>
+        <div class="form-grid">
+          <div class="field"><label>Quota</label><select id="apQuota"><option>Locally Affected</option><option>Locally Most Affected</option></select></div>
+          <div class="field"><label>Number of shares applied (kitta)</label><input id="apUnits" inputmode="numeric" placeholder="min 10 · max 10,000" oninput="this.value=this.value.replace(/[^0-9]/g,'');applyCalc()"></div>
+        </div>
+        <div class="calc"><span>Amount payable @ Rs. 100: <b id="apAmt">NPR 0</b></span><span>Amount in words: <b id="apWords">—</b></span></div>
+      </div>
+      <div class="fset"><div class="fset-h">2 · Applicant details <span>— use CAPITAL LETTERS, as on the printed form</span></div>
+        <div class="form-grid">
+          <div class="field"><label>Salutation</label><select id="apSal"><option>Shri (Mr.)</option><option>Shrimati (Mrs.)</option><option>Sushri (Miss)</option><option>Minor</option></select></div>
+          <div class="field"><label>Full name (English)</label><input id="apName" placeholder="RAM BAHADUR TAMANG" oninput="this.value=this.value.toUpperCase()"></div>
+          <div class="field"><label>Father's name</label><input></div>
+          <div class="field"><label>Grandfather's name</label><input></div>
+          <div class="field"><label>Husband / wife's name</label><input placeholder="(if applicable)"></div>
+          <div class="field"><label>Guardian's name (in case of minor)</label><input placeholder="(if applicable)"></div>
+        </div>
+      </div>
+      <div class="fset"><div class="fset-h">3 · Permanent address, contact & identity</div>
+        <div class="form-grid3">
+          <div class="field"><label>Province</label><select><option>Bagmati</option><option>Koshi</option><option>Madhesh</option><option>Gandaki</option><option>Lumbini</option><option>Karnali</option><option>Sudurpashchim</option></select></div>
+          <div class="field"><label>District</label><input placeholder="Solukhumbu"></div>
+          <div class="field"><label>Municipality / rural municipality</label><input></div>
+          <div class="field"><label>Ward no.</label><input inputmode="numeric"></div>
+          <div class="field"><label>Mobile no.</label><input inputmode="numeric" placeholder="98XXXXXXXX"></div>
+          <div class="field"><label>Email</label><input placeholder="(optional)"></div>
+          <div class="field"><label>Citizenship / birth-cert. no.</label><input id="apCit"></div>
+          <div class="field"><label>Citizenship issued district</label><input></div>
+          <div class="field"><label>NID number <span style="color:var(--crimson);font-size:11px">v1.1</span></label><input id="apNid" placeholder="e.g. 27-01-71-04521"></div>
+          <div class="field"><label>PAN no. <span style="color:var(--ink-soft);font-size:11px">(optional)</span></label><input id="apPan" placeholder="9-digit PAN"></div>
+        </div>
+      </div>
+      <div class="fset"><div class="fset-h">3a · Current address <span>— v1.1 · required for KYC verification</span></div>
+        <label class="decl" style="margin:0 0 10px"><input type="checkbox" id="apSameAddr" checked onchange="toggleCurAddr()" style="margin-top:2px"> Same as permanent address above</label>
+        <div id="apCurBlock" style="display:none">
+          <div class="form-grid3">
+            <div class="field"><label>Current province</label><select id="apCurProv"><option>Bagmati</option><option>Koshi</option><option>Madhesh</option><option>Gandaki</option><option>Lumbini</option><option>Karnali</option><option>Sudurpashchim</option></select></div>
+            <div class="field"><label>Current district</label><input id="apCurDist" placeholder="Kathmandu"></div>
+            <div class="field"><label>Current municipality</label><input id="apCurMuni"></div>
+            <div class="field"><label>Current ward no.</label><input id="apCurWard" inputmode="numeric"></div>
+            <div class="field" style="grid-column:span 2"><label>Tole / street</label><input id="apCurTole" placeholder="Naxal, near HBL branch"></div>
+          </div>
+        </div>
+      </div>
+      <div class="fset"><div class="fset-h">4 · Demat account (हितग्राही खाता नं.)</div>
+        <div class="form-grid">
+          <div class="field"><label>DP ID (8 digits)</label><input class="boid" id="apDp" maxlength="8" inputmode="numeric" placeholder="13013700" oninput="this.value=this.value.replace(/[^0-9]/g,'');applyBoid()"></div>
+          <div class="field"><label>Client ID (8 digits)</label><input class="boid" id="apCl" maxlength="8" inputmode="numeric" placeholder="00112233" oninput="this.value=this.value.replace(/[^0-9]/g,'');applyBoid()"></div>
+        </div>
+        <div class="digit-count" id="apBoidPrev" style="margin:-4px 0 12px">BOID: ································</div>
+      </div>
+      <div class="fset"><div class="fset-h">5 · Payment & bank details</div>
+        <div class="form-grid3">
+          <div class="field"><label>Applicant's bank name</label><input placeholder="for refunds, per printed form"></div>
+          <div class="field"><label>Bank account no.</label><input class="boid"></div>
+          <div class="field"><label>Deposit voucher no.</label><input class="boid" id="apVno" placeholder="from the bank voucher"></div>
+        </div>
+      </div>
+      <div class="fset" id="apSof" style="display:none"><div class="fset-h">6 · Source of funds <span>— required at Rs. 5,00,000 and above, per SEBON directive</span></div>
+        <div class="sof-row">
+          <label><input type="checkbox"> Business</label>
+          <label><input type="checkbox"> Salary / income</label>
+          <label><input type="checkbox"> Sale of assets</label>
+          <label><input type="checkbox"> Loan</label>
+          <label><input type="checkbox"> Other (specify)</label>
+        </div>
+      </div>
+      <div class="fset"><div class="fset-h">7 · Document uploads <span>— PNG / JPG, max 2 MB each · v1.1 KYC set</span></div>
+        <div class="upl">
+          <div class="upl-item" id="up1" onclick="toggleUpl('up1','citizenship_front.png')">⬆ Citizenship — front<br><span style="font-family:var(--mono);font-size:10px">tap to attach</span></div>
+          <div class="upl-item" id="up1b" onclick="toggleUpl('up1b','citizenship_back.png')">⬆ Citizenship — back<br><span style="font-family:var(--mono);font-size:10px">tap to attach</span></div>
+          <div class="upl-item" id="up4" onclick="toggleUpl('up4','pp_photo.jpg')">⬆ Passport-size photo<br><span style="font-family:var(--mono);font-size:10px">auto-cropped 3:4</span></div>
+          <div class="upl-item" id="up2" onclick="toggleUpl('up2','deposit_voucher.png')">⬆ Bank deposit voucher<br><span style="font-family:var(--mono);font-size:10px">tap to attach</span></div>
+          <div class="upl-item" id="up3" onclick="toggleUpl('up3','signature.png')">⬆ Signature — sign on paper, photograph, upload<br><span style="font-family:var(--mono);font-size:10px">tap to attach</span></div>
+        </div>
+      </div>
+      <label class="decl"><input type="checkbox" id="apDecl" style="margin-top:2px"> I request allotment of the shares applied for above and agree to accept any lesser number allotted under the company's rules. The details given are true, I have not applied more than once for this issue, and I authorise verification against the locally-affected resident register.</label>
+      <label class="decl"><input type="checkbox" id="apProsDecl" style="margin-top:2px"> I confirm I have read the <a href="#" onclick="event.preventDefault();openProspectus(currentLipoIssue)" style="color:var(--crimson);font-weight:600;text-decoration:underline" id="apProsLink">Prospectus (PDF)</a> of the company selected above — uploaded and maintained by the issue manager. <span style="color:var(--ink-soft);font-size:11px;display:block;margin-top:2px">v1.1 · required declaration per SEBON directive</span></label>
+      <button class="search-btn" onclick="submitApply()">Submit application</button>
+      <div class="samples">Prototype shortcut: <span class="chip" onclick="prefillApply()">Prefill sample applicant</span></div>
+    </div>
+
+    <div class="result" id="applyResult"></div>
+    ${footNote()}
+  </div>
+  <p class="note"><b>Spec §6.3a (v1.1)</b> — Paper Form 821 turned into an online flow. <b>v1.1:</b> a company picker at the top lists every Local IPO issue currently published from admin (right now: Mount NIMB ACE Cement and Global College) — clicking a card re-renders the form with that company's price, kitta range, quotas, form number and prospectus. The submission carries the selected company code and feeds the Applications admin view with the company reference on each row.</p>`;
+}},
+
+{id:'p_auction', label:'Auction checker', group:'Investor portal', render:()=>`
+  <div class="mock">
+    ${siteHead('Auction')}
+    <div class="mod-head"><div class="mi">Module 03 · Auction</div><h3>Auction allotment result</h3>
+      <p>Auctions clear at bid-specific prices — so the result additionally shows your <b>bid price</b>.</p></div>
+    <div class="search-card">
+      <div class="field"><label>Auction issue</label><select>${opt(co.auction)}</select></div>
+      ${boidField('aucBoid')}
+      <button class="search-btn" onclick="searchAuction()">Check result</button>
+      ${sampleChips('aucBoid',['1301370000112233','1301370000445566'],'searchAuction')}
+    </div>
+    <div class="result" id="aucResult"></div>
+    ${footNote()}
+  </div>
+  <p class="note"><b>Spec §6.4 (v1.1)</b> — Identical search pattern; result shows bid units, allotted units and bid price. <b>v1.1 change:</b> payable amount removed from the public display (still captured on upload for audit).</p>`},
+
+{id:'p_elig', label:'Right eligibility checker', group:'Investor portal', render:()=>`
+  <div class="mock">
+    ${siteHead('Eligibility')}
+    <div class="mod-head"><div class="mi">Module 04 · Right Share Eligibility</div><h3>Am I eligible for the right issue?</h3>
+      <p>Search by BOID <b>or</b> shareholder number. Returns shareholder name, holding kitta, right ratio and entitled units.</p></div>
+    <div class="search-card">
+      <div class="field"><label>Company with right issue</label><select>${opt(co.elig)}</select></div>
+      ${boidField('eligBoid')}
+      <div class="or-row">OR</div>
+      <div class="field"><label>Shareholder number</label>
+        <input class="boid" id="eligSh" placeholder="e.g. SH-004521"></div>
+      <button class="search-btn" onclick="searchElig()">Check eligibility</button>
+      ${sampleChips('eligBoid',['1301370000112233'],'searchElig')}
+      <div class="samples">Or by shareholder no: <span class="chip" onclick="document.getElementById('eligBoid').value='';fillAndSearch('eligSh','SH-004521','searchElig')">SH-004521</span>
+      <span class="chip" onclick="document.getElementById('eligBoid').value='';fillAndSearch('eligSh','SH-999999','searchElig')">SH-999999</span></div>
+    </div>
+    <div class="result" id="eligResult"></div>
+    ${footNote()}
+  </div>
+  <p class="note"><b>Spec §6.6 (v1.1)</b> — Dual input (BOID or shareholder number). Not-eligible state returns "not found in records". <b>v1.1 change:</b> record date and application window removed from the public display (still stored per issue for internal reference).</p>`},
+
+{id:'p_rts', label:'RTS/RTA rejections', group:'Investor portal', render:()=>`
+  <div class="mock">
+    ${siteHead('Rejections')}
+    <div class="mod-head"><div class="mi">Module 05 · RTS / RTA Rejections</div><h3>Why was my registrar request rejected?</h3>
+      <p>Name changes, transfers, transmissions and other share-register requests. Search by application reference or BOID to see the rejection reason and how to fix it.</p></div>
+    <div class="search-card">
+      <div class="field"><label>Company</label><select>${opt(co.rts)}</select></div>
+      <div class="field"><label>Application reference or BOID</label>
+        <input class="boid" id="rtsRef" placeholder="RTA-2083-XXXXX or 16-digit BOID"></div>
+      <button class="search-btn" onclick="searchRTS()">Check status</button>
+      ${sampleChips('rtsRef',['RTA-2083-00912','1301370000445566','RTA-0000-00000'],'searchRTS')}
+    </div>
+    <div class="result" id="rtsResult"></div>
+    ${footNote()}
+  </div>
+  <p class="note"><b>Spec §6.7</b> — Built on a shared "Rejections" component, parameterised by service type (same component powers Module 06). Rejection reasons come from a controlled list with a required corrective action.</p>`},
+
+{id:'p_ips', label:'IPS dividend rejections', group:'Investor portal', render:()=>`
+  <div class="mock">
+    ${siteHead('Rejections')}
+    <div class="mod-head"><div class="mi">Module 06 · IPS Rejections</div><h3>Did my dividend payment bounce?</h3>
+      <p>Cash dividends are paid via connectIPS to your registered bank account. If the transfer failed, find the reason here and reclaim it.</p></div>
+    <div class="search-card">
+      <div class="field"><label>Dividend distribution</label><select>${opt(co.ips)}</select></div>
+      ${boidField('ipsBoid')}
+      <button class="search-btn" onclick="searchIPS()">Check payment status</button>
+      ${sampleChips('ipsBoid',['1301370000112233','1301370000445566','1301370000999999'],'searchIPS')}
+    </div>
+    <div class="result" id="ipsResult"></div>
+    ${footNote()}
+  </div>
+  <p class="note"><b>Spec §6.8</b> — Highest-value module for investors. Data source: bounce/failure file from the paying bank, uploaded per dividend run — same upload pattern as IPO, different CSV template.</p>`},
+
+{id:'p_unclaimed', label:'Unclaimed dividends', group:'Investor portal', render:()=>`
+  <div class="mock">
+    ${siteHead('Dividends')}
+    <div class="mod-head"><div class="mi">Module 07 · Unclaimed Dividends</div><h3>Unclaimed dividends by year</h3>
+      <p>Dividends unclaimed for 5 years transfer to the Investor Protection Fund. Check every fiscal year you have a pending net pay.</p></div>
+    <div class="search-card">
+      <div class="field"><label>Company</label><select>${opt(co.unclaimed)}</select></div>
+      ${boidField('uncBoid','BOID or shareholder number')}
+      <button class="search-btn" onclick="searchUnc()">Check unclaimed dividends</button>
+      ${sampleChips('uncBoid',['1301370000112233','1301370000999999'],'searchUnc')}
+    </div>
+    <div class="result" id="uncResult"></div>
+    ${footNote()}
+  </div>
+  <p class="note"><b>Spec §6.9 (v1.1)</b> — Unlike IPO (one row per BOID), this returns <b>multiple rows</b> — hence a table layout. <b>v1.1 change:</b> table simplified to fiscal year and net pay only. The "Claim now" button submits a claim intent that lands with the RTA operations team.</p>`}
+];
+
+/* ---- public search logic ---- */
+function readBoid(id){const v=document.getElementById(id).value.trim();return v}
+function searchIPO(){
+  const v=readBoid('ipoBoid');
+  if(!/^\d{16}$/.test(v)) return invalid('ipoResult');
+  const r=DB.ipo[v];
+  if(!r) return notFound('ipoResult');
+  if(r.status==='not_allotted') return showResult('ipoResult','rejected',
+    `<div class="status-line"><span class="status-badge r">Sorry, Not Allotted</span><span class="status-sub">Himal Hydropower Ltd. — IPO 2083</span></div>
+     <div class="result-msg">This BOID applied but was <b>not allotted</b> in the lottery. The full application amount will be refunded / unblocked by your ASBA bank.</div>`);
+  showResult('ipoResult','allotted',
+    `<div class="status-line"><span class="status-badge g">✓ Allotted</span><span class="status-sub">Himal Hydropower Ltd. — IPO 2083 · BOID ${v}</span></div>
+     <div class="kv-grid">${kv('Applicant',r.name)+kv('Applied units',r.applied)+kv('Allotted units',r.allotted,'big')}</div>`);
+}
+/* ---- local IPO application logic ---- */
+const LOCAL_APPS={};
+let appSeq=4513;
+let currentAppRef='MEC-LA-004512'; // default when someone lands on detail directly
+
+// pre-seeded sample applications so the admin detail view has something to open
+const SAMPLE_APPS = {
+  'MEC-LA-004512': {
+    ref:'MEC-LA-004512', status:'Verified', quota:'Locally Affected', submittedAt:'2083-03-08 14:12', ip:'103.14.xx.xx', browser:'Chrome / Android',
+    issueCode:'MNAC-LIPO-2083', company:'Mount NIMB ACE Cement Ltd.',
+    salutation:'Shri (Mr.)', name:'KIRAN TAMANG', displayName:'K***N TAMANG',
+    father:'BAL BAHADUR TAMANG', grandfather:'BIR BAHADUR TAMANG', spouse:'—', guardian:'—',
+    permAddress:{prov:'Bagmati', dist:'Solukhumbu', muni:'Chaurikharka Rural Muni.', ward:'3'},
+    currentAddress:'Same as permanent',
+    contact:{mobile:'9841234567', email:'kiran.tmg@example.com'},
+    cit:'27-01-71-04521', citDist:'Solukhumbu', nid:'27-01-71-04521', pan:'600123456',
+    boid:'1301370000112233', dp:'13013700', client:'00112233',
+    bank:{name:'Himalayan Bank Ltd.', account:'01-0088-2109', voucher:'VCH-88213'},
+    units:100, amount:10000,
+    uploads:{citFront:true, citBack:true, ppPhoto:true, voucher:true, signature:true},
+    prospectusRead:true, decl:true,
+    verificationHistory:[
+      {when:'2083-03-08 14:12', by:'Investor', action:'Application submitted with all 5 documents'},
+      {when:'2083-03-09 10:04', by:'Anita R. (Ops)', action:'Documents opened, citizenship matched ward register'},
+      {when:'2083-03-09 10:14', by:'Prakash S. (Reviewer)', action:'Approved · marked Verified'}
+    ]
+  },
+  'MEC-LA-004509': {
+    ref:'MEC-LA-004509', status:'Pending — signature missing', quota:'Locally Most Affected', submittedAt:'2083-03-08 11:47', ip:'103.14.xx.xx', browser:'Safari / iOS',
+    issueCode:'MNAC-LIPO-2083', company:'Mount NIMB ACE Cement Ltd.',
+    salutation:'Sushri (Miss)', name:'SANIYA RAI', displayName:'S***A RAI',
+    father:'HARI BAHADUR RAI', grandfather:'PADAM RAI', spouse:'—', guardian:'—',
+    permAddress:{prov:'Koshi', dist:'Solukhumbu', muni:'Solu Dudhkunda Muni.', ward:'6'},
+    currentAddress:'Same as permanent',
+    contact:{mobile:'9807654321', email:'—'},
+    cit:'27-05-74-01099', citDist:'Solukhumbu', nid:'27-05-74-01099', pan:'(optional — not provided)',
+    boid:'1301370000445566', dp:'13013700', client:'00445566',
+    bank:{name:'Nabil Bank Ltd.', account:'11-2233-4455', voucher:'VCH-90118'},
+    units:50, amount:5000,
+    uploads:{citFront:true, citBack:true, ppPhoto:true, voucher:true, signature:false},
+    prospectusRead:true, decl:true,
+    verificationHistory:[
+      {when:'2083-03-08 11:47', by:'Investor', action:'Application submitted, signature upload missing'},
+      {when:'2083-03-09 09:20', by:'Anita R. (Ops)', action:'Reminder SMS sent — awaiting signature image'}
+    ]
+  },
+  'MEC-LA-004501': {
+    ref:'MEC-LA-004501', status:'Pending — large-ticket review', quota:'Locally Affected', submittedAt:'2083-03-07 16:38', ip:'202.79.xx.xx', browser:'Chrome / Windows',
+    issueCode:'MNAC-LIPO-2083', company:'Mount NIMB ACE Cement Ltd.',
+    salutation:'Shri (Mr.)', name:'DAWA JANGBU SHERPA', displayName:'D***J SHERPA',
+    father:'PASANG SHERPA', grandfather:'MINGMA SHERPA', spouse:'PEMBA SHERPA', guardian:'—',
+    permAddress:{prov:'Bagmati', dist:'Solukhumbu', muni:'Khumbu Pasang Lhamu Rural Muni.', ward:'1'},
+    currentAddress:'Ward 5, Naxal, Kathmandu Metro, Kathmandu',
+    contact:{mobile:'9861122334', email:'d.sherpa@example.com'},
+    cit:'27-02-68-00021', citDist:'Solukhumbu', nid:'27-02-68-00021', pan:'602998877',
+    boid:'1301370000778899', dp:'13013700', client:'00778899',
+    bank:{name:'Sanima Bank Ltd.', account:'22-1010-9988', voucher:'VCH-91455'},
+    units:9500, amount:950000,
+    uploads:{citFront:true, citBack:true, ppPhoto:true, voucher:true, signature:true},
+    prospectusRead:true, decl:true, sourceOfFunds:['Business','Sale of assets'],
+    verificationHistory:[
+      {when:'2083-03-07 16:38', by:'Investor', action:'Application submitted · amount ≥ Rs. 5 lakh · SoF declared'},
+      {when:'2083-03-08 11:00', by:'Anita R. (Ops)', action:'Docs opened; awaiting SoF corroboration'}
+    ]
+  },
+  'MEC-LA-004488': {
+    ref:'MEC-LA-004488', status:'Rejected — voucher amount mismatch', quota:'Locally Affected', submittedAt:'2083-03-06 19:12', ip:'103.14.xx.xx', browser:'Chrome / Android',
+    issueCode:'MNAC-LIPO-2083', company:'Mount NIMB ACE Cement Ltd.',
+    salutation:'Shri (Mr.)', name:'BIKRAM MAGAR', displayName:'B***H MAGAR',
+    father:'RAM KRISHNA MAGAR', grandfather:'—', spouse:'—', guardian:'—',
+    permAddress:{prov:'Bagmati', dist:'Solukhumbu', muni:'Necha Salyan Rural Muni.', ward:'4'},
+    currentAddress:'Same as permanent',
+    contact:{mobile:'9800011122', email:'—'},
+    cit:'27-08-79-05512', citDist:'Solukhumbu', nid:'27-08-79-05512', pan:'(optional — not provided)',
+    boid:'1301370000999999', dp:'13013700', client:'00999999',
+    bank:{name:'Prabhu Bank Ltd.', account:'33-4455-6677', voucher:'VCH-93001'},
+    units:120, amount:12000,
+    uploads:{citFront:true, citBack:true, ppPhoto:true, voucher:true, signature:true},
+    prospectusRead:true, decl:true,
+    verificationHistory:[
+      {when:'2083-03-06 19:12', by:'Investor', action:'Application submitted, deposit voucher shows NPR 10,000 vs applied 120 kitta (NPR 12,000)'},
+      {when:'2083-03-07 10:30', by:'Anita R. (Ops)', action:'Rejected — voucher amount mismatch; investor notified by SMS'}
+    ]
+  },
+  'GC-LA-005001': {
+    ref:'GC-LA-005001', status:'Pending — awaiting resident-register match', quota:'Locally Affected', submittedAt:'2083-03-10 11:22', ip:'103.14.xx.xx', browser:'Chrome / Android',
+    salutation:'Sushri (Miss)', name:'SITA ADHIKARI', displayName:'S***A ADHIKARI',
+    father:'KRISHNA PRASAD ADHIKARI', grandfather:'RAM PRASAD ADHIKARI', spouse:'—', guardian:'—',
+    permAddress:{prov:'Bagmati', dist:'Kavrepalanchok', muni:'Banepa Muni.', ward:'8'},
+    currentAddress:'Same as permanent',
+    contact:{mobile:'9812223344', email:'sita.adhikari@example.com'},
+    cit:'23-04-72-01188', citDist:'Kavrepalanchok', nid:'23-04-72-01188', pan:'602445566',
+    boid:'1301370000201188', dp:'13013700', client:'00201188',
+    bank:{name:'Global IME Bank Ltd.', account:'44-2211-8899', voucher:'VCH-GC-1002'},
+    units:200, amount:20000,
+    issueCode:'GC-LIPO-2083', company:'Global College Ltd.',
+    uploads:{citFront:true, citBack:true, ppPhoto:true, voucher:true, signature:true},
+    prospectusRead:true, decl:true,
+    verificationHistory:[
+      {when:'2083-03-10 11:22', by:'Investor', action:'Application submitted for Global College — Local IPO 2083 (5 docs)'},
+      {when:'2083-03-11 09:40', by:'Anita R. (Ops)', action:'Docs opened; awaiting resident register from Banepa ward office'}
+    ]
+  }
+};
+function getApp(ref){ return LOCAL_APPS[ref] || SAMPLE_APPS[ref]; }
+function openApp(ref){ currentAppRef = ref; go('a_apps_detail'); }
+function exportBundle(ref){
+  const a = getApp(ref); if(!a) return;
+  toast(`<b>application_bundle_${ref}.zip</b> exported<br><span style="font-family:var(--mono);font-size:10.5px">contains: application_${ref}.xlsx · citizenship_front.png · citizenship_back.png · pp_photo.jpg · deposit_voucher.png · signature.png</span>`);
+}
+
+function inWords(n){
+  const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  const two=x=>x<20?a[x]:b[Math.floor(x/10)]+(x%10?' '+a[x%10]:'');
+  const three=x=>(x>=100?a[Math.floor(x/100)]+' Hundred'+(x%100?' ':''):'')+(x%100?two(x%100):'');
+  if(!n)return 'Zero';
+  let o='';
+  if(n>=10000000){o+=three(Math.floor(n/10000000))+' Crore ';n%=10000000}
+  if(n>=100000){o+=three(Math.floor(n/100000))+' Lakh ';n%=100000}
+  if(n>=1000){o+=three(Math.floor(n/1000))+' Thousand ';n%=1000}
+  return (o+three(n)).trim();
+}
+function applyCalc(){
+  const u=parseInt(document.getElementById('apUnits').value||'0',10);
+  const amt=u*100;
+  document.getElementById('apAmt').textContent='NPR '+amt.toLocaleString('en-IN');
+  document.getElementById('apWords').textContent=amt?inWords(amt)+' Rupees Only':'—';
+  document.getElementById('apSof').style.display=amt>=500000?'block':'none';
+}
+function applyBoid(){
+  const d=document.getElementById('apDp').value,c=document.getElementById('apCl').value;
+  const p=document.getElementById('apBoidPrev');
+  p.textContent='BOID: '+d.padEnd(8,'·')+c.padEnd(8,'·');
+  p.className='digit-count '+((d+c).length===16?'ok':((d+c).length?'bad':''));
+  p.style.margin='-4px 0 12px';
+}
+// prospectus PDFs — uploaded and maintained per issue from admin (Issue master)
+const PROSPECTUSES = {
+  'MNAC-LIPO-2083': {file:'prospectus_mnac_lipo_2083.pdf', pages:214, size:'4.2 MB', uploadedBy:'Anita R.', uploadedOn:'2083-02-28'},
+  'GC-LIPO-2083':   {file:'prospectus_global_college_lipo_2083.pdf', pages:172, size:'3.4 MB', uploadedBy:'Bikash T.', uploadedOn:'2083-03-05'},
+  'HHL-IPO-2083':   {file:'prospectus_hhl_2083.pdf',       pages:186, size:'3.6 MB', uploadedBy:'Anita R.', uploadedOn:'2083-02-05'},
+  'GBB-RIGHT-2083': {file:'prospectus_gbb_right_2083.pdf', pages:  92, size:'1.9 MB', uploadedBy:'Bikash T.', uploadedOn:'2083-02-18'},
+  'SGF-AUC-2083':   {file:'prospectus_sgf_auction_2083.pdf', pages: 44, size:'1.1 MB', uploadedBy:'Bikash T.', uploadedOn:'2083-02-25'}
+};
+
+// Local IPO issues currently open for public application (published from admin Issue master)
+const LOCAL_IPO_ISSUES = {
+  'MNAC-LIPO-2083': {
+    code:'MNAC-LIPO-2083', appPrefix:'MEC-LA',
+    company:'Mount NIMB ACE Cement Ltd.', shortName:'Mount NIMB ACE Cement',
+    price:100, minKitta:10, maxKitta:10000,
+    quotas:['Locally Affected','Locally Most Affected'],
+    formNo:'FORM NO. 821', prospectus:'MNAC-LIPO-2083',
+    projectDistricts:'Solukhumbu (Chaurikharka, Khumbu Pasang Lhamu, Necha Salyan)'
+  },
+  'GC-LIPO-2083': {
+    code:'GC-LIPO-2083', appPrefix:'GC-LA',
+    company:'Global College Ltd.', shortName:'Global College',
+    price:100, minKitta:10, maxKitta:5000,
+    quotas:['Locally Affected'],
+    formNo:'FORM NO. 821-B', prospectus:'GC-LIPO-2083',
+    projectDistricts:'Kavrepalanchok (Banepa, Panauti, Namobuddha)'
+  }
+};
+let currentLipoIssue='MNAC-LIPO-2083';
+
+function pickLipoIssue(code){
+  const iss=LOCAL_IPO_ISSUES[code]; if(!iss) return;
+  currentLipoIssue=code;
+  // toggle card highlight
+  document.querySelectorAll('.lipo-card').forEach(c=>c.classList.toggle('on',c.dataset.code===code));
+  // update form band
+  const nameEl=document.getElementById('lipoCompanyName'); if(nameEl) nameEl.textContent=iss.company+' — Ordinary Share Purchase Application';
+  const metaEl=document.getElementById('lipoIssueMeta'); if(metaEl) metaEl.textContent='Issue & sales manager: NIMB ACE Capital Ltd. · Rs. '+iss.price+' per share · Min '+iss.minKitta+' kitta · Max '+iss.maxKitta.toLocaleString('en-IN')+' kitta';
+  const fnoEl=document.getElementById('lipoFno'); if(fnoEl) fnoEl.textContent=iss.formNo;
+  const distEl=document.getElementById('lipoDistricts'); if(distEl) distEl.textContent=iss.projectDistricts;
+  // update quota selects for both variants
+  const opts=iss.quotas.map(q=>`<option>${q}</option>`).join('');
+  ['apQuota','apiQuota'].forEach(id=>{ const s=document.getElementById(id); if(s) s.innerHTML=opts; });
+  // update kitta placeholders
+  const placeholder='min '+iss.minKitta+' · max '+iss.maxKitta.toLocaleString('en-IN');
+  ['apUnits','apiUnits'].forEach(id=>{ const i=document.getElementById(id); if(i) i.placeholder=placeholder; });
+  // clear result panel
+  const r=document.getElementById('applyResult'); if(r){r.className='result';r.innerHTML='';}
+  toast(`Switched to <b>${iss.company}</b> — ${iss.formNo}, Rs. ${iss.price} per share`);
+}
+function openProspectus(issueCode){
+  const p = PROSPECTUSES[issueCode];
+  if(!p) return toast('No prospectus uploaded for this issue yet — contact the issue manager.');
+  toast(`Opens <b>${p.file}</b> in a new tab · ${p.pages} pages · ${p.size} · uploaded by ${p.uploadedBy} on ${p.uploadedOn}`);
+}
+function toggleUpl(id,fn){
+  const e=document.getElementById(id);
+  if(e.classList.contains('ok')){e.classList.remove('ok');e.innerHTML=e.dataset.orig;}
+  else{e.dataset.orig=e.innerHTML;e.classList.add('ok');
+    e.innerHTML='✓ '+fn+'<br><span style="font-family:var(--mono);font-size:10px">attached · tap to remove</span>';}
+}
+function toggleCurAddr(){
+  const chk=document.getElementById('apSameAddr').checked;
+  document.getElementById('apCurBlock').style.display=chk?'none':'block';
+}
+function prefillApply(){
+  document.getElementById('apName').value='RAM BAHADUR TAMANG';
+  document.getElementById('apUnits').value='100';
+  document.getElementById('apDp').value='13013700';
+  document.getElementById('apCl').value='00112233';
+  document.getElementById('apVno').value='VCH-88213';
+  document.getElementById('apCit').value='27-01-71-04521';
+  document.getElementById('apNid').value='27-01-71-04521';
+  document.getElementById('apPan').value='600123456';
+  // demo: current address different from permanent — show the override block
+  document.getElementById('apSameAddr').checked=false;
+  toggleCurAddr();
+  document.getElementById('apCurDist').value='Kathmandu';
+  document.getElementById('apCurMuni').value='Kathmandu Metro';
+  document.getElementById('apCurWard').value='5';
+  document.getElementById('apCurTole').value='Naxal, near HBL branch';
+  ['citizenship_front.png','citizenship_back.png','pp_photo.jpg','deposit_voucher.png','signature.png'].forEach((f,i)=>{
+    const ids=['up1','up1b','up4','up2','up3'];
+    const e=document.getElementById(ids[i]);
+    if(e && !e.classList.contains('ok')) toggleUpl(ids[i],f);
+  });
+  document.getElementById('apDecl').checked=true;
+  document.getElementById('apProsDecl').checked=true;
+  applyCalc();applyBoid();
+}
+function submitApply(){
+  const iss=LOCAL_IPO_ISSUES[currentLipoIssue];
+  const name=document.getElementById('apName').value.trim();
+  const u=parseInt(document.getElementById('apUnits').value||'0',10);
+  const boid=document.getElementById('apDp').value+document.getElementById('apCl').value;
+  const nid=document.getElementById('apNid').value.trim();
+  const errs=[];
+  if(!name)errs.push('Full name is required.');
+  if(!(u>=iss.minKitta&&u<=iss.maxKitta))errs.push(`Applied shares must be between ${iss.minKitta} and ${iss.maxKitta.toLocaleString('en-IN')} kitta for ${iss.company}.`);
+  if(!/^\d{16}$/.test(boid))errs.push('DP ID + Client ID must together form a 16-digit BOID.');
+  if(!nid)errs.push('NID number is required for KYC verification (v1.1).');
+  if(!['up1','up1b','up4','up2','up3'].every(i=>document.getElementById(i).classList.contains('ok')))
+    errs.push('Attach all five documents: citizenship front, citizenship back, passport-size photo, deposit voucher and signature.');
+  if(!document.getElementById('apDecl').checked)errs.push('Tick the declaration to proceed.');
+  if(!document.getElementById('apProsDecl').checked)errs.push('Confirm you have read the company prospectus.');
+  if(errs.length)return showResult('applyResult','rejected',
+    `<div class="status-line"><span class="status-badge r">Cannot submit yet</span></div>
+     <div class="result-msg">${errs.join('<br>')}</div>`);
+  const ref=iss.appPrefix+'-00'+(appSeq++);
+  const quota=document.getElementById('apQuota').value;
+  const pan=document.getElementById('apPan').value.trim();
+  const cit=document.getElementById('apCit').value.trim();
+  const sameAddr=document.getElementById('apSameAddr').checked;
+  LOCAL_APPS[ref]={
+    ref, name, units:u, quota, boid, nid, pan, cit,
+    issueCode: currentLipoIssue, company: iss.company,
+    amount: u*iss.price,
+    salutation: document.getElementById('apSal').value,
+    voucher: document.getElementById('apVno').value,
+    currentAddress: sameAddr ? 'Same as permanent' :
+      `${document.getElementById('apCurTole').value||''}, Ward ${document.getElementById('apCurWard').value||''}, ${document.getElementById('apCurMuni').value||''}, ${document.getElementById('apCurDist').value||''}`,
+    submittedAt: 'Just now',
+    prospectusRead: true,
+    uploads: {citFront:true, citBack:true, ppPhoto:true, voucher:true, signature:true},
+    status: 'Pending verification'
+  };
+  showResult('applyResult','allotted',
+    `<div class="status-line"><span class="status-badge g">✓ Application received</span><span class="status-sub">रसिद · Receipt — save this number</span></div>
+     <div class="kv-grid">${kv('Application no.',ref,'mono')+kv('Company',iss.company)+kv('Applicant',name)+kv('Quota',quota)+kv('Shares applied',u,'big')+kv('Amount deposited','NPR '+(u*iss.price).toLocaleString('en-IN'))+kv('KYC status','Documents received — pending reviewer')+kv('Prospectus read','Yes — declared on submit')+kv('Status','Received — pending verification')}</div>
+     <div class="action-note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+       <span>Our team verifies your citizenship, NID, PAN and photo against the ${iss.company} locally-affected resident register plus the KYC checklist. Track your application any time in the Local IPO module.</span>
+       <button class="btn p" onclick="fillFromApply('${ref}')">Track it now →</button></div>`);
+  document.querySelector('.canvas-scroll').scrollTop=99999;
+}
+function fillFromApply(ref){
+  go('p_local');
+  document.getElementById('localApp').value=ref;
+  searchLocal();
+}
+
+function searchLocal(){
+  const v=readBoid('localApp');
+  if(!v) return invalid('localResult');
+  const a=LOCAL_APPS[v];
+  if(a) return showResult('localResult','allotted',
+    `<div class="status-line"><span class="status-badge n" style="background:var(--amber)">Received — pending verification</span><span class="status-sub">Mount NIMB ACE Cement — ${a.quota}</span></div>
+     <div class="kv-grid">${kv('Application no.',v,'mono')+kv('Applicant',a.name)+kv('Shares applied',a.units)+kv('BOID',a.boid,'mono')}</div>
+     <div class="result-msg" style="margin-top:10px">Your documents are being verified against the resident register. The allotment result will appear here once the issue closes and allotment is published.</div>`);
+  if(v==='MEC-LA-004512') return showResult('localResult','allotted',
+    `<div class="status-line"><span class="status-badge g">✓ Allotted</span><span class="status-sub">Mount NIMB ACE Cement — Locally Affected quota</span></div>
+     <div class="kv-grid">${kv('Applicant','K***n Tamang')+kv('Application no.',v,'mono')+kv('Applied units',100)+kv('Allotted units',30,'big')}</div>`);
+  notFound('localResult','No result found for this application number in the selected quota. Confirm whether you applied under "Locally Affected" or "Locally Most Affected" — they are separate allocations.');
+}
+function searchAuction(){
+  const v=readBoid('aucBoid');
+  if(!/^\d{16}$/.test(v)) return invalid('aucResult');
+  const r=DB.auction[v];
+  if(!r) return notFound('aucResult');
+  if(r.status==='not_allotted') return showResult('aucResult','rejected',
+    `<div class="status-line"><span class="status-badge r">Not Allotted</span><span class="status-sub">Sagarmatha Finance — Auction 2083</span></div>
+     <div class="result-msg">Your bid did not clear at the final cutoff price.</div>`);
+  showResult('aucResult','allotted',
+    `<div class="status-line"><span class="status-badge g">✓ Allotted</span><span class="status-sub">Sagarmatha Finance — Auction 2083 · BOID ${v}</span></div>
+     <div class="kv-grid">${kv('Bidder',r.name)+kv('Bid units',r.bidUnits)+kv('Allotted units',r.allotted,'big')+kv('Bid price',r.bidPrice)}</div>
+     <div class="action-note">Deposit the balance at the collection bank within the payment window stated in the allotment notice.</div>`);
+}
+function searchElig(){
+  const b=readBoid('eligBoid'), s=document.getElementById('eligSh').value.trim();
+  const key=b||s;
+  if(!key) return invalid('eligResult');
+  if(b && !/^\d{16}$/.test(b)) return invalid('eligResult');
+  const r=DB.elig[key];
+  if(!r) return showResult('eligResult','notfound',
+    `<div class="status-line"><span class="status-badge n">Not found in records</span></div>
+     <div class="result-msg">This BOID / shareholder number does not appear in the record-date shareholder register for the selected right issue. You are <b>not eligible</b> to apply, or your holding was settled after the record date.</div>`);
+  showResult('eligResult','allotted',
+    `<div class="status-line"><span class="status-badge g">✓ Eligible</span><span class="status-sub">Gandaki Bikas Bank — Right 10:6 (2083)</span></div>
+     <div class="kv-grid">${kv('Shareholder name',r.name)+kv('Holding kitta',r.holding)+kv('Right ratio',r.ratio)+kv('Entitled right units',r.entitled,'big')}</div>
+     <div class="action-note">Apply through MeroShare (My ASBA → Right Share) during the application window. Unapplied rights lapse.</div>`);
+}
+function searchRTS(){
+  const v=readBoid('rtsRef');
+  if(!v) return invalid('rtsResult');
+  const r=DB.rts[v];
+  if(!r) return notFound('rtsResult','No rejected application found for this reference. If your request is still under processing it will not appear here.');
+  showResult('rtsResult','rejected',
+    `<div class="status-line"><span class="status-badge r">Rejected</span><span class="status-sub">Ref ${v}</span></div>
+     <div class="kv-grid">${kv('Application type',r.type)+kv('Submitted on',r.date,'mono')+kv('Rejection reason',r.reason)}</div>
+     <div class="action-note"><b>How to fix:</b> ${r.action}</div>`);
+}
+function searchIPS(){
+  const v=readBoid('ipsBoid');
+  if(!/^\d{16}$/.test(v)) return invalid('ipsResult');
+  const r=DB.ips[v];
+  if(!r) return showResult('ipsResult','allotted',
+    `<div class="status-line"><span class="status-badge g">No failed payment</span></div>
+     <div class="result-msg">Good news — this BOID has no bounced dividend payment for the selected distribution. Your dividend was paid to your registered bank account.</div>`);
+  showResult('ipsResult','rejected',
+    `<div class="status-line"><span class="status-badge r">Payment failed</span><span class="status-sub">BOID ${v}</span></div>
+     <div class="kv-grid">${kv('Dividend pending',r.amount,'big')+kv('Declaration year',r.year,'mono')+kv('Failure reason',r.reason)}</div>
+     <div class="action-note"><b>How to reclaim:</b> ${r.action}</div>`);
+}
+function searchUnc(){
+  const v=readBoid('uncBoid');
+  if(!/^\d{16}$/.test(v)) return invalid('uncResult');
+  const rows=DB.unclaimed[v];
+  if(!rows) return showResult('uncResult','allotted',
+    `<div class="status-line"><span class="status-badge g">Nothing unclaimed</span></div>
+     <div class="result-msg">This BOID has no unclaimed dividends on record for the selected company.</div>`);
+  showResult('uncResult','allotted',
+    `<div class="status-line"><span class="status-badge g">3 unclaimed dividends</span><span class="status-sub">Himal Hydropower Ltd. · BOID ${v}</span></div>
+     <table class="tbl"><thead><tr><th>Fiscal year</th><th>Net pay</th></tr></thead><tbody>
+     ${rows.map(r=>`<tr><td class="mono">${r.fy}</td><td><b>${r.net}</b></td></tr>`).join('')}
+     </tbody></table>
+     <div class="action-note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+       <span><b>Total net pay: NPR 5,358.47.</b> Submit a claim to release these amounts to your bank account.</span>
+       <button class="btn p" onclick="toast('Claim intent submitted. Our operations team will contact you within 3 working days.')">Claim now →</button>
+     </div>`);
+}
+
+/* ================= ADMIN SCREENS ================= */
+function admSide(active){
+  const items=['Dashboard','Companies','Issues','Applications','Upload data','Review & publish','Audit log','Users'];
+  const map={'Dashboard':'a_dash','Companies':'a_company','Issues':'a_issue','Applications':'a_apps','Upload data':'a_upload','Review & publish':'a_review','Audit log':'a_audit','Users':'a_users'};
+  return `<div class="adm-side"><div class="adm-logo">NIMB ACE Capital<span>Admin panel</span></div>
+    <nav class="adm-nav">${items.map(i=>`<a class="${i===active?'on':''}" onclick="go('${map[i]}')">${i}</a>`).join('')}</nav></div>`;
+}
+function admTop(title,user='Ops · Anita R.',initial='AR'){
+  return `<div class="adm-top"><h3>${title}</h3>
+  <div class="adm-user"><div class="avatar">${initial}</div>${user} · <a style="color:var(--crimson);cursor:pointer">Log out</a></div></div>`;
+}
+function uploadStepper(n){
+  const steps=[['Step 1','Upload CSV'],['Step 2','Validate'],['Step 3','Reviewer approval'],['Step 4','Publish']];
+  return `<div class="stepper">${steps.map((s,i)=>
+    `<div class="step ${i<n?'done':i===n?'now':''}"><span class="sn">${i<n?'✓ done':i===n?'● current':s[0]}</span><b>${s[1]}</b></div>`).join('')}</div>`;
+}
+
+const adminScreens = [
+{id:'a_login', label:'Login + 2FA', group:'Admin panel', render:()=>`
+  <div class="mock"><div class="login-wrap"><div class="login-card">
+    <h3>NIMB ACE Capital — Admin</h3><div class="sub">Authorised staff only. All actions are audit-logged.</div>
+    <div class="field"><label>Email</label><input value="anita.r@NIMB ACEcapital.com.np"></div>
+    <div class="field"><label>Password</label><input type="password" value="••••••••••••"></div>
+    <div class="field"><label>Authenticator code (TOTP)</label>
+      <div class="otp-row"><input maxlength="1" value="4"><input maxlength="1" value="8"><input maxlength="1" value="2"><input maxlength="1" value="0"><input maxlength="1" value="9"><input maxlength="1" value="1"></div></div>
+    <button class="search-btn" onclick="go('a_dash');toast('Signed in as <b>Operations</b> role')">Sign in</button>
+    <div class="samples" style="margin-top:12px">Session idle timeout: 15 min · Password rotation: 90 days</div>
+  </div></div></div>
+  <p class="note"><b>Spec §7.1</b> — Email + password, mandatory TOTP 2FA for all admin users, configurable idle timeout, role-based access (Operations / Reviewer / Super Admin). Click "Sign in" to continue.</p>`},
+
+{id:'a_dash', label:'Dashboard', group:'Admin panel', render:()=>`
+  <div class="mock"><div class="adm">${admSide('Dashboard')}<div class="adm-main">
+    ${admTop('Dashboard')}
+    <div class="stat-row">
+      <div class="stat"><div class="k">Searches today</div><div class="v">48,211</div><div class="d">▲ result day spike</div></div>
+      <div class="stat"><div class="k">Searches this week</div><div class="v">61,904</div><div class="d">▲ 312% vs last wk</div></div>
+      <div class="stat"><div class="k">Published issues</div><div class="v">27</div><div class="d">across 19 companies</div></div>
+      <div class="stat"><div class="k">Pending review</div><div class="v" style="color:var(--amber)">1</div><div class="d">HHL IPO batch v2</div></div>
+    </div>
+    <div class="panel"><div class="panel-h">Top searched issues (7 days) <button class="btn s" onclick="toast('search_logs_2083-03.csv exported (BOIDs hashed)')">Export search log CSV</button></div>
+      <table class="tbl"><thead><tr><th>Issue</th><th>Type</th><th>Searches</th><th>Status</th></tr></thead><tbody>
+      <tr><td>Himal Hydropower Ltd. — IPO 2083</td><td>IPO</td><td class="mono">44,102</td><td><span class="pill g">Published</span></td></tr>
+      <tr><td>Gandaki Bikas Bank — Right 10:6</td><td>Eligibility</td><td class="mono">9,876</td><td><span class="pill g">Published</span></td></tr>
+      <tr><td>HHL — Cash Dividend FY 2081/82</td><td>IPS Rejections</td><td class="mono">4,310</td><td><span class="pill g">Published</span></td></tr>
+      <tr><td>Sagarmatha Finance — FPO Auction</td><td>Auction</td><td class="mono">2,201</td><td><span class="pill a">Pending review</span></td></tr>
+      </tbody></table></div>
+    <div class="panel"><div class="panel-h">Recent uploads</div>
+      <table class="tbl"><thead><tr><th>File</th><th>Rows</th><th>Uploaded by</th><th>When</th><th>State</th></tr></thead><tbody>
+      <tr><td class="mono">hhl_ipo_allotment_v2.csv</td><td class="mono">184,332</td><td>Anita R.</td><td class="mono">Today 09:42</td><td><span class="pill a">Awaiting reviewer</span></td></tr>
+      <tr><td class="mono">gbb_right_eligibility.csv</td><td class="mono">41,208</td><td>Anita R.</td><td class="mono">Yesterday</td><td><span class="pill g">Published</span></td></tr>
+      <tr><td class="mono">hhl_ips_bounce_2081-82.csv</td><td class="mono">1,914</td><td>Bikash T.</td><td class="mono">2083-03-08</td><td><span class="pill g">Published</span></td></tr>
+      </tbody></table></div>
+  </div></div></div>
+  <p class="note"><b>Spec §7.5</b> — Totals, search volume, top issues, recent uploads, and exportable search logs with IP/BOID hashing for the audit trail.</p>`},
+
+{id:'a_company', label:'Company master', group:'Admin panel', render:()=>`
+  <div class="mock"><div class="adm">${admSide('Companies')}<div class="adm-main">
+    ${admTop('Company master')}
+    <div class="panel"><div class="panel-h">Companies <button class="btn p" onclick="toast('New company form opens (name, scrip, sector, logo, address)')">+ Add company</button></div>
+      <table class="tbl"><thead><tr><th>Company</th><th>Scrip</th><th>Sector</th><th>Issues</th><th>State</th><th></th></tr></thead><tbody>
+      <tr><td>Himal Hydropower Ltd.</td><td class="mono">HHL</td><td>Hydropower</td><td class="mono">3</td><td><span class="pill g">Active</span></td><td><a style="color:var(--crimson);cursor:pointer;font-size:12px">Edit</a></td></tr>
+      <tr><td>Gandaki Bikas Bank</td><td class="mono">GBB</td><td>Dev. Bank</td><td class="mono">4</td><td><span class="pill g">Active</span></td><td><a style="color:var(--crimson);cursor:pointer;font-size:12px">Edit</a></td></tr>
+      <tr><td>Sagarmatha Finance</td><td class="mono">SGF</td><td>Finance</td><td class="mono">2</td><td><span class="pill g">Active</span></td><td><a style="color:var(--crimson);cursor:pointer;font-size:12px">Edit</a></td></tr>
+      <tr><td>Global College Ltd. <span class="pill b" style="font-size:9.5px;padding:1px 6px;margin-left:4px">NEW</span></td><td class="mono">GC</td><td>Education</td><td class="mono">1</td><td><span class="pill g">Active</span></td><td><a style="color:var(--crimson);cursor:pointer;font-size:12px">Edit</a></td></tr>
+      <tr><td>Old Merged Micro Ltd.</td><td class="mono">OMM</td><td>Microfinance</td><td class="mono">1</td><td><span class="pill b">Archived</span></td><td><a style="color:var(--ink-soft);font-size:12px">View</a></td></tr>
+      </tbody></table></div>
+  </div></div></div>
+  <p class="note"><b>Spec §7.2</b> — Company CRUD with soft-delete: companies with issues can only be <b>archived</b>, never hard-deleted, preserving the audit trail.</p>`},
+
+{id:'a_issue', label:'Issue master', group:'Admin panel', render:()=>`
+  <div class="mock"><div class="adm">${admSide('Issues')}<div class="adm-main">
+    ${admTop('Issue master')}
+    <div class="panel"><div class="panel-h">Issues <button class="btn p" onclick="toast('New issue form: type, company, size, price, ratio, record date, dates, prospectus PDF')">+ Create issue</button></div>
+      <table class="tbl"><thead><tr><th>Issue</th><th>Type</th><th>Size / price</th><th>Allotment date</th><th>Visibility</th></tr></thead><tbody>
+      <tr><td>Mount NIMB ACE Cement — Local IPO 2083</td><td><span class="pill b">Local IPO</span></td><td class="mono">1,50,000 @ 100</td><td class="mono">2083-03-25</td><td><button class="btn g">● Published</button></td></tr>
+      <tr><td>Global College Ltd. — Local IPO 2083 <span class="pill b" style="font-size:9.5px;padding:1px 6px;margin-left:4px">NEW</span></td><td><span class="pill b">Local IPO</span></td><td class="mono">50,000 @ 100</td><td class="mono">2083-04-08</td><td><button class="btn g">● Published</button></td></tr>
+      <tr><td>Himal Hydropower — IPO 2083</td><td><span class="pill b">IPO</span></td><td class="mono">18,43,320 @ 100</td><td class="mono">2083-03-11</td>
+        <td><button class="btn g" id="pubBtn" onclick="togglePub()">● Published</button></td></tr>
+      <tr><td>Gandaki Bikas Bank — Right 10:6</td><td><span class="pill b">Right</span></td><td class="mono">ratio 10:6 @ 100</td><td class="mono">—</td><td><button class="btn g">● Published</button></td></tr>
+      <tr><td>Sagarmatha Finance — Auction</td><td><span class="pill b">Auction</span></td><td class="mono">2,00,000 · bid</td><td class="mono">2083-03-14</td><td><button class="btn s">○ Scheduled 03-15 10:00</button></td></tr>
+      </tbody></table></div>
+
+    <div class="panel"><div class="panel-h">Prospectus documents <span style="font-size:11px;color:var(--ink-soft);font-family:var(--mono)">v1.1 · one PDF per issue · linked from the public Apply form</span></div>
+      <div style="padding:6px 14px 4px;font-size:12.5px;color:var(--ink-soft)">Each issue keeps one live prospectus PDF that investors must acknowledge before submitting an application. Replacing the PDF here updates the link everywhere it appears on the public side.</div>
+      <table class="tbl"><thead><tr><th>Issue</th><th>Prospectus file</th><th>Size</th><th>Uploaded by</th><th>Uploaded on</th><th></th></tr></thead><tbody>
+      <tr><td>Mount NIMB ACE Cement — Local IPO 2083</td>
+        <td class="mono"><a style="color:var(--crimson);cursor:pointer" onclick="openProspectus('MNAC-LIPO-2083')">📎 prospectus_mnac_lipo_2083.pdf</a><div style="font-size:10.5px;color:var(--ink-soft);margin-top:2px">214 pages</div></td>
+        <td class="mono">4.2 MB</td><td>Anita R.</td><td class="mono">2083-02-28</td>
+        <td style="display:flex;gap:6px"><button class="btn s" onclick="toast('Replace PDF · file picker opens (PDF, max 20 MB)')">Replace</button><button class="btn s" onclick="openProspectus('MNAC-LIPO-2083')">Preview</button></td></tr>
+      <tr><td>Global College Ltd. — Local IPO 2083 <span class="pill b" style="font-size:9.5px;padding:1px 6px;margin-left:4px">NEW</span></td>
+        <td class="mono"><a style="color:var(--crimson);cursor:pointer" onclick="openProspectus('GC-LIPO-2083')">📎 prospectus_global_college_lipo_2083.pdf</a><div style="font-size:10.5px;color:var(--ink-soft);margin-top:2px">172 pages</div></td>
+        <td class="mono">3.4 MB</td><td>Bikash T.</td><td class="mono">2083-03-05</td>
+        <td style="display:flex;gap:6px"><button class="btn s" onclick="toast('Replace PDF · file picker opens')">Replace</button><button class="btn s" onclick="openProspectus('GC-LIPO-2083')">Preview</button></td></tr>
+      <tr><td>Himal Hydropower — IPO 2083</td>
+        <td class="mono"><a style="color:var(--crimson);cursor:pointer" onclick="openProspectus('HHL-IPO-2083')">📎 prospectus_hhl_2083.pdf</a><div style="font-size:10.5px;color:var(--ink-soft);margin-top:2px">186 pages</div></td>
+        <td class="mono">3.6 MB</td><td>Anita R.</td><td class="mono">2083-02-05</td>
+        <td style="display:flex;gap:6px"><button class="btn s" onclick="toast('Replace PDF · file picker opens')">Replace</button><button class="btn s" onclick="openProspectus('HHL-IPO-2083')">Preview</button></td></tr>
+      <tr><td>Gandaki Bikas Bank — Right 10:6</td>
+        <td class="mono"><a style="color:var(--crimson);cursor:pointer" onclick="openProspectus('GBB-RIGHT-2083')">📎 prospectus_gbb_right_2083.pdf</a><div style="font-size:10.5px;color:var(--ink-soft);margin-top:2px">92 pages</div></td>
+        <td class="mono">1.9 MB</td><td>Bikash T.</td><td class="mono">2083-02-18</td>
+        <td style="display:flex;gap:6px"><button class="btn s" onclick="toast('Replace PDF · file picker opens')">Replace</button><button class="btn s" onclick="openProspectus('GBB-RIGHT-2083')">Preview</button></td></tr>
+      <tr><td>Sagarmatha Finance — Auction</td>
+        <td class="mono"><a style="color:var(--crimson);cursor:pointer" onclick="openProspectus('SGF-AUC-2083')">📎 prospectus_sgf_auction_2083.pdf</a><div style="font-size:10.5px;color:var(--ink-soft);margin-top:2px">44 pages</div></td>
+        <td class="mono">1.1 MB</td><td>Bikash T.</td><td class="mono">2083-02-25</td>
+        <td style="display:flex;gap:6px"><button class="btn s" onclick="toast('Replace PDF · file picker opens')">Replace</button><button class="btn s" onclick="openProspectus('SGF-AUC-2083')">Preview</button></td></tr>
+      </tbody></table>
+      <div class="dropzone" style="margin:14px" onclick="toast('Upload prospectus PDF · pick issue, drop file, up to 20 MB · replaces existing PDF and versions the previous copy in audit log')">Drop a prospectus PDF here, or click to browse<div class="fn">Max 20 MB · PDF only · versioned automatically</div></div>
+    </div>
+  </div></div></div>
+  <p class="note"><b>Spec §7.3 (v1.1)</b> — One record per event with type, dates and a linked prospectus PDF. <b>v1.1 addition:</b> a dedicated Prospectus documents panel with per-issue upload, replace and preview — the file admin picks here is exactly the PDF the applicant sees on the Apply form's declaration link. Replacements are versioned in the audit log so the exact PDF an investor acknowledged remains recoverable.</p>`},
+
+{id:'a_apps', label:'Local IPO applications', group:'Admin panel', render:()=>`
+  <div class="mock"><div class="adm">${admSide('Applications')}<div class="adm-main">
+    ${admTop('Local IPO applications — all open issues')}
+    <div class="stat-row">
+      <div class="stat"><div class="k">Received</div><div class="v">1,284</div><div class="d">both quotas · both companies</div></div>
+      <div class="stat"><div class="k">Verified</div><div class="v" style="color:var(--teal)">1,090</div><div class="d">85% of received</div></div>
+      <div class="stat"><div class="k">Pending</div><div class="v" style="color:var(--amber)">162</div><div class="d">docs under review</div></div>
+      <div class="stat"><div class="k">Rejected</div><div class="v" style="color:var(--crimson)">32</div><div class="d">not on resident register</div></div>
+    </div>
+    <div class="panel"><div class="panel-h">Verification queue <span style="font-size:11px;color:var(--ink-soft);font-family:var(--mono)">click any App no. or name to open full detail · filter by company ▾</span>
+      <button class="btn s" onclick="toast('verified_applications.csv exported — this file feeds the allotment process')">Export verified CSV</button></div>
+      <table class="tbl"><thead><tr><th>App no.</th><th>Applicant</th><th>Company</th><th>Quota</th><th>Kitta</th><th>Docs</th><th>Status</th><th></th></tr></thead><tbody>
+      <tr style="cursor:pointer" onclick="openApp('MEC-LA-004512')"><td class="mono" style="color:var(--crimson);font-weight:600">MEC-LA-004512</td><td>K***N TAMANG</td><td style="font-size:12px">Mount NIMB ACE Cement</td><td>Locally Affected</td><td class="mono">100</td><td><span class="pill g">5/5 ✓</span></td><td><span class="pill g">Verified</span></td>
+        <td><button class="btn s" onclick="event.stopPropagation();openApp('MEC-LA-004512')">View →</button></td></tr>
+      <tr style="cursor:pointer" onclick="openApp('GC-LA-005001')"><td class="mono" style="color:var(--crimson);font-weight:600">GC-LA-005001</td><td>S***A ADHIKARI</td><td style="font-size:12px">Global College <span class="pill b" style="font-size:9px;padding:1px 4px">NEW</span></td><td>Locally Affected</td><td class="mono">200</td><td><span class="pill g">5/5 ✓</span></td><td><span class="pill a">Pending</span></td>
+        <td><button class="btn s" onclick="event.stopPropagation();openApp('GC-LA-005001')">View →</button></td></tr>
+      <tr style="cursor:pointer" onclick="openApp('MEC-LA-004509')"><td class="mono" style="color:var(--crimson);font-weight:600">MEC-LA-004509</td><td>S***A RAI</td><td style="font-size:12px">Mount NIMB ACE Cement</td><td>Locally Most Affected</td><td class="mono">50</td><td><span class="pill a">4/5 — signature missing</span></td><td><span class="pill a">Pending</span></td>
+        <td><button class="btn s" onclick="event.stopPropagation();openApp('MEC-LA-004509')">View →</button>
+            <button class="btn s" onclick="event.stopPropagation();toast('Reminder SMS sent: please upload your signature image')">Request docs</button></td></tr>
+      <tr style="cursor:pointer" onclick="openApp('MEC-LA-004501')"><td class="mono" style="color:var(--crimson);font-weight:600">MEC-LA-004501</td><td>D***J SHERPA</td><td style="font-size:12px">Mount NIMB ACE Cement</td><td>Locally Affected</td><td class="mono">9,500</td><td><span class="pill g">5/5 ✓</span></td><td><span class="pill a">Pending</span></td>
+        <td><button class="btn s" onclick="event.stopPropagation();openApp('MEC-LA-004501')">View →</button>
+            <button class="btn g" onclick="event.stopPropagation();toast('Verified against ward resident register ✓ · source-of-funds declaration on file')">Verify</button></td></tr>
+      <tr style="cursor:pointer" onclick="openApp('MEC-LA-004488')"><td class="mono" style="color:var(--crimson);font-weight:600">MEC-LA-004488</td><td>B***H MAGAR</td><td style="font-size:12px">Mount NIMB ACE Cement</td><td>Locally Affected</td><td class="mono">120</td><td><span class="pill r">voucher amount mismatch</span></td><td><span class="pill r">Rejected</span></td>
+        <td><button class="btn s" onclick="event.stopPropagation();openApp('MEC-LA-004488')">View →</button></td></tr>
+      </tbody></table></div>
+  </div></div></div>
+  <p class="note"><b>New — companion to the public application form.</b> Operations verify the five uploaded documents (citizenship front + back, passport photo, deposit voucher, signature) against the locally-affected resident register and the bank statement, chase missing documents by SMS, then export the verified set as the CSV that feeds allotment. <b>v1.1:</b> click any App no. or the <b>View →</b> button to open the full applicant profile with every field the investor filled.</p>`},
+
+{id:'a_apps_detail', label:'Application detail', group:'Admin panel', render:()=>{
+  const a = getApp(currentAppRef);
+  if(!a) return `<div class="mock"><div class="adm">${admSide('Applications')}<div class="adm-main">
+    ${admTop('Application not found')}
+    <div class="panel" style="padding:20px">Application ${currentAppRef} not found. <a style="color:var(--crimson);cursor:pointer" onclick="go('a_apps')">← Back to list</a></div>
+  </div></div></div>`;
+  const statusPill = a.status==='Verified' ? 'g' : (a.status.startsWith('Rejected') ? 'r' : 'a');
+  const uploadBadge = ok => ok ? '<span class="pill g">Attached ✓</span>' : '<span class="pill r">Missing</span>';
+  const uploadRow = (label, ok, filename) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)">
+    <div><b style="font-size:13px">${label}</b><div style="font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:2px">${ok?filename:'not attached'}</div></div>
+    <div style="display:flex;gap:8px;align-items:center">${uploadBadge(ok)}${ok?`<button class="btn s" onclick="toast('Opens ${filename} in a lightbox for review')">View</button>`:''}</div></div>`;
+  return `
+  <div class="mock"><div class="adm">${admSide('Applications')}<div class="adm-main">
+    ${admTop(`Application ${a.ref}`,'Ops · Anita R.','AR')}
+    <div style="padding:6px 16px 0"><a style="color:var(--crimson);cursor:pointer;font-size:12.5px;font-family:var(--mono)" onclick="go('a_apps')">← Back to applications list</a></div>
+
+    <div class="panel"><div class="panel-h">
+      <span>${a.name} · <span style="font-family:var(--mono);font-size:12px;color:var(--ink-soft)">${a.ref}</span></span>
+      <span class="pill ${statusPill}">${a.status}</span>
+    </div>
+      <div class="stat-row" style="padding:8px 14px 14px">
+        <div class="stat"><div class="k">Company</div><div class="v" style="font-size:14px">${(a.company||'—')}</div><div class="d" style="font-family:var(--mono)">${(a.issueCode||'—')}</div></div>
+        <div class="stat"><div class="k">Quota / kitta</div><div class="v" style="font-size:15px">${a.units.toLocaleString('en-IN')} kitta</div><div class="d">${a.quota}</div></div>
+        <div class="stat"><div class="k">Amount deposited</div><div class="v" style="font-size:15px">NPR ${a.amount.toLocaleString('en-IN')}</div><div class="d">voucher ${a.bank.voucher}</div></div>
+        <div class="stat"><div class="k">Submitted</div><div class="v" style="font-size:14px">${a.submittedAt}</div><div class="d">${a.browser}</div></div>
+        <div class="stat"><div class="k">Prospectus</div><div class="v" style="font-size:15px;color:${a.prospectusRead?'var(--teal)':'var(--crimson)'}">${a.prospectusRead?'Read ✓':'Not read ✗'}</div><div class="d"><a style="color:var(--crimson);cursor:pointer" onclick="openProspectus('${a.issueCode||'MNAC-LIPO-2083'}')">Open PDF →</a></div></div>
+      </div>
+    </div>
+
+    <div class="panel"><div class="panel-h">Section 2 · Applicant details</div>
+      <table class="tbl"><tbody>
+        <tr><td style="width:32%">Salutation</td><td>${a.salutation}</td></tr>
+        <tr><td>Full name (English)</td><td><b>${a.name}</b> <span style="color:var(--ink-soft);font-size:11px;font-family:var(--mono)">(displayed publicly as ${a.displayName})</span></td></tr>
+        <tr><td>Father's name</td><td>${a.father}</td></tr>
+        <tr><td>Grandfather's name</td><td>${a.grandfather}</td></tr>
+        <tr><td>Spouse's name</td><td>${a.spouse}</td></tr>
+        <tr><td>Guardian's name</td><td>${a.guardian}</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="panel"><div class="panel-h">Section 3 · Address, contact & identity</div>
+      <table class="tbl"><tbody>
+        <tr><td style="width:32%">Permanent address</td><td>${a.permAddress.muni}, Ward ${a.permAddress.ward}, ${a.permAddress.dist}, ${a.permAddress.prov}</td></tr>
+        <tr><td>Current address <span class="pill b" style="font-size:9.5px;padding:1px 6px">v1.1</span></td><td>${a.currentAddress}</td></tr>
+        <tr><td>Mobile</td><td class="mono">${a.contact.mobile}</td></tr>
+        <tr><td>Email</td><td class="mono">${a.contact.email}</td></tr>
+        <tr><td>Citizenship / birth-cert. no.</td><td class="mono">${a.cit}</td></tr>
+        <tr><td>Citizenship issued district</td><td>${a.citDist}</td></tr>
+        <tr><td>NID number <span class="pill b" style="font-size:9.5px;padding:1px 6px">v1.1</span></td><td class="mono">${a.nid}</td></tr>
+        <tr><td>PAN no.</td><td class="mono">${a.pan}</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="panel"><div class="panel-h">Sections 4–5 · Demat, bank & payment</div>
+      <table class="tbl"><tbody>
+        <tr><td style="width:32%">DP ID</td><td class="mono">${a.dp}</td></tr>
+        <tr><td>Client ID</td><td class="mono">${a.client}</td></tr>
+        <tr><td>BOID (हितग्राही खाता नं.)</td><td class="mono"><b>${a.boid}</b></td></tr>
+        <tr><td>Bank name</td><td>${a.bank.name}</td></tr>
+        <tr><td>Bank account no.</td><td class="mono">${a.bank.account}</td></tr>
+        <tr><td>Deposit voucher no.</td><td class="mono">${a.bank.voucher}</td></tr>
+      </tbody></table>
+    </div>
+
+    ${a.sourceOfFunds ? `<div class="panel"><div class="panel-h">Section 6 · Source of funds <span style="font-size:11px;color:var(--ink-soft)">— triggered at Rs. 5 lakh</span></div>
+      <div style="padding:12px 14px;font-size:13px">Declared: <b>${a.sourceOfFunds.join(', ')}</b></div>
+    </div>` : ''}
+
+    <div class="panel"><div class="panel-h">Section 7 · Document uploads <span style="font-size:11px;color:var(--ink-soft)">v1.1 · 5-document KYC set</span></div>
+      <div style="padding:4px 14px 14px">
+        ${uploadRow('Citizenship — front', a.uploads.citFront, 'citizenship_front.png')}
+        ${uploadRow('Citizenship — back',  a.uploads.citBack,  'citizenship_back.png')}
+        ${uploadRow('Passport-size photo', a.uploads.ppPhoto,  'pp_photo.jpg')}
+        ${uploadRow('Bank deposit voucher',a.uploads.voucher,  'deposit_voucher.png')}
+        ${uploadRow('Signature',           a.uploads.signature,'signature.png')}
+      </div>
+    </div>
+
+    <div class="panel"><div class="panel-h">Declarations</div>
+      <div style="padding:12px 14px;font-size:13px;display:flex;flex-direction:column;gap:8px">
+        <div><span class="pill ${a.decl?'g':'r'}" style="margin-right:8px">${a.decl?'✓ Ticked':'✗ Not ticked'}</span>Allotment & truth declaration</div>
+        <div><span class="pill ${a.prospectusRead?'g':'r'}" style="margin-right:8px">${a.prospectusRead?'✓ Ticked':'✗ Not ticked'}</span>Prospectus read declaration <span style="color:var(--ink-soft);font-size:11px">· v1.1 · <a style="color:var(--crimson);cursor:pointer" onclick="openProspectus('${a.issueCode||'MNAC-LIPO-2083'}')">open prospectus PDF</a></span></div>
+      </div>
+    </div>
+
+    <div class="panel"><div class="panel-h">Verification history</div>
+      <table class="tbl"><thead><tr><th>When</th><th>By</th><th>Action</th></tr></thead><tbody>
+      ${a.verificationHistory.map(h=>`<tr><td class="mono">${h.when}</td><td>${h.by}</td><td>${h.action}</td></tr>`).join('')}
+      </tbody></table>
+    </div>
+
+    <div class="panel"><div class="panel-h">Actions</div>
+      <div style="display:flex;gap:8px;padding:14px;flex-wrap:wrap">
+        <button class="btn g" onclick="toast('Application verified · marked <b>Verified</b> · investor notified by SMS')">✓ Verify & approve</button>
+        <button class="btn s" onclick="toast('Reminder SMS sent to ${a.contact.mobile}')">Request docs</button>
+        <button class="btn s" onclick="toast('Rejected with reason · investor notified by SMS')" style="color:var(--crimson)">Reject with reason</button>
+        <button class="btn p" onclick="exportBundle('${a.ref}')">📦 Export to Excel + attached docs</button>
+      </div>
+      <div style="padding:0 14px 14px;font-size:11.5px;color:var(--ink-soft)">
+        The Excel bundle downloads as a ZIP containing <b>application_${a.ref}.xlsx</b> (all form fields on separate sheets: Applicant · Address · Demat & bank · Payment · Declarations · Verification history) plus the five uploaded documents — <b>citizenship_front.png</b>, <b>citizenship_back.png</b>, <b>pp_photo.jpg</b>, <b>deposit_voucher.png</b>, <b>signature.png</b>.
+      </div>
+    </div>
+  </div></div></div>
+  <p class="note"><b>Spec §7.7 (v1.1 — new)</b> — Full applicant profile: every field the investor filled on Module 02a is visible here, grouped by the same sections. Uploads open in a lightbox for review; the prospectus link opens the PDF admin uploaded from Issue master. Bottom action bar drives Verify / Request docs / Reject workflows — each writes to the verification history and notifies the investor by SMS. <b>Export to Excel + docs</b> bundles the applicant's data as an .xlsx plus all five uploaded documents into a single .zip, so ops can hand off a complete packet to allotment or archive.</p>`;
+}},
+
+{id:'a_upload', label:'Upload → validate', group:'Admin panel', render:()=>`
+  <div class="mock"><div class="adm">${admSide('Upload data')}<div class="adm-main">
+    ${admTop('Upload allotment data')}
+    ${uploadStepper(0)}
+    <div class="panel"><div class="panel-h">Himal Hydropower Ltd. — IPO 2083
+      <button class="btn s" onclick="toast('ipo_allotment_template.csv downloaded')">Download CSV template</button></div>
+      <div class="dropzone" onclick="runValidation()">
+        Drop the CDSC-exported allotment CSV here, or click to browse
+        <div class="fn">hhl_ipo_allotment_v2.csv · 184,332 rows · 21.4 MB — click to simulate upload</div>
+      </div>
+      <div class="vrep" id="vrep">
+        <div style="padding:0 2px 8px;font-family:var(--display);font-weight:700;font-size:13px">Validation report — background job completed in 41s</div>
+        <div class="vitem"><span class="vicon ok">PASS</span><span><b>184,332 rows</b> parsed; all required columns present (BOID, name, applied, allotted, refund).</span></div>
+        <div class="vitem"><span class="vicon ok">PASS</span><span>All BOIDs are 16-digit numeric with a valid DP prefix.</span></div>
+        <div class="vitem"><span class="vicon warn">WARN</span><span><b>12 duplicate BOIDs</b> found — kept last occurrence; duplicates listed in <span style="font-family:var(--mono);font-size:11px">dupes_report.csv</span> for ops to verify against CDSC.</span></div>
+        <div class="vitem"><span class="vicon err">FAIL</span><span><b>3 rows</b> have non-numeric allotted units (rows 88,102 / 91,077 / 140,213). These rows are excluded — fix at source and re-upload, or accept exclusion with a reason.</span></div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn p" onclick="go('a_review');toast('Batch v2 sent to reviewer — Operations role <b>cannot publish alone</b>')">Send to reviewer →</button>
+          <button class="btn s" onclick="toast('Upload discarded; previous batch v1 remains intact')">Discard & re-upload</button>
+        </div>
+      </div>
+    </div>
+  </div></div></div>
+  <p class="note"><b>Spec §7.4</b> — Click the drop zone to simulate a 184k-row upload processed as a <b>background job</b>. Server-side validation (format, duplicates, numeric checks) produces a report <b>before commit</b>. Target scale: 500k rows per issue.</p>`},
+
+{id:'a_review', label:'Review → publish', group:'Admin panel', render:()=>`
+  <div class="mock"><div class="adm">${admSide('Review & publish')}<div class="adm-main">
+    ${admTop('Review & publish','Reviewer · Prakash S.','PS')}
+    ${uploadStepper(2)}
+    <div class="panel"><div class="panel-h">Batch v2 — hhl_ipo_allotment_v2.csv <span class="pill a">Awaiting approval</span></div>
+      <table class="tbl"><thead><tr><th>Check</th><th>Detail</th></tr></thead><tbody>
+        <tr><td>Uploaded by</td><td>Anita R. (Operations) · Today 09:42</td></tr>
+        <tr><td>Row count vs CDSC letter</td><td class="mono">184,332 = 184,332 ✓</td></tr>
+        <tr><td>Total allotted units</td><td class="mono">1,843,320 = issue size ✓</td></tr>
+        <tr><td>Change vs batch v1</td><td>+3 corrected BOIDs · reason: "CDSC reconciliation file 2083-03-12"</td></tr>
+        <tr><td>Spot check (5 random BOIDs)</td><td><span class="pill g">Matched source</span></td></tr>
+      </tbody></table>
+      <div style="display:flex;gap:8px;padding:14px;flex-wrap:wrap">
+        <button class="btn g" onclick="toast('<b>Published.</b> Result is now live · rollback to v1 available')">✓ Approve & publish</button>
+        <button class="btn s" onclick="toast('Batch rejected with comment — returned to Operations')">Reject with comment</button>
+        <button class="btn s" onclick="toast('Rolled back to batch v1 (published 2083-03-11)')">Roll back to v1</button>
+      </div>
+    </div>
+  </div></div></div>
+  <p class="note"><b>Spec §7.4 / §16</b> — Two-person rule: Operations uploads, a <b>different role</b> approves. Neither can push data live alone. Versioned batches with reasons make wrong-data incidents recoverable via one-click rollback.</p>`},
+
+{id:'a_audit', label:'Audit log', group:'Admin panel', render:()=>`
+  <div class="mock"><div class="adm">${admSide('Audit log')}<div class="adm-main">
+    ${admTop('Audit log','Super Admin · IT','IT')}
+    <div class="panel"><div class="panel-h">All actions <span style="font-size:11px;color:var(--ink-soft);font-family:var(--mono)">filter: user ▾ · date ▾ · action ▾</span></div>
+      <table class="tbl"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Object</th></tr></thead><tbody>
+      <tr><td class="mono">03-12 10:15</td><td>Prakash S.</td><td><span class="pill g">PUBLISH</span></td><td class="mono">HHL IPO · batch v2</td></tr>
+      <tr><td class="mono">03-12 09:42</td><td>Anita R.</td><td><span class="pill b">UPLOAD</span></td><td class="mono">hhl_ipo_allotment_v2.csv</td></tr>
+      <tr><td class="mono">03-11 17:03</td><td>Prakash S.</td><td><span class="pill r">ROLLBACK</span></td><td class="mono">HHL IPO · v2 → v1</td></tr>
+      <tr><td class="mono">03-11 16:20</td><td>Anita R.</td><td><span class="pill b">EDIT</span></td><td class="mono">Issue: HHL IPO publish date</td></tr>
+      <tr><td class="mono">03-10 11:08</td><td>IT Admin</td><td><span class="pill a">USER</span></td><td class="mono">Invited bikash.t@ · role Operations</td></tr>
+      </tbody></table></div>
+  </div></div></div>
+  <p class="note"><b>Spec §7.5</b> — Every create / update / publish / rollback is logged with actor and timestamp, filterable by user and date. Required for SEBON audit readiness.</p>`},
+
+{id:'a_users', label:'User management', group:'Admin panel', render:()=>`
+  <div class="mock"><div class="adm">${admSide('Users')}<div class="adm-main">
+    ${admTop('Users & roles','Super Admin · IT','IT')}
+    <div class="panel"><div class="panel-h">Staff accounts <button class="btn p" onclick="toast('Invite sent — user sets password + TOTP on first login')">+ Invite by email</button></div>
+      <table class="tbl"><thead><tr><th>User</th><th>Role</th><th>2FA</th><th>Last active</th><th></th></tr></thead><tbody>
+      <tr><td>Anita R.</td><td><span class="pill b">Operations</span></td><td><span class="pill g">TOTP ✓</span></td><td class="mono">now</td><td><a style="font-size:12px;color:var(--crimson);cursor:pointer" onclick="toast('Force-logout issued for Anita R.')">Force logout</a></td></tr>
+      <tr><td>Prakash S.</td><td><span class="pill a">Reviewer</span></td><td><span class="pill g">TOTP ✓</span></td><td class="mono">10:15</td><td><a style="font-size:12px;color:var(--crimson);cursor:pointer">Force logout</a></td></tr>
+      <tr><td>Bikash T.</td><td><span class="pill b">Operations</span></td><td><span class="pill g">TOTP ✓</span></td><td class="mono">2d ago</td><td><a style="font-size:12px;color:var(--ink-soft);cursor:pointer" onclick="toast('Account deactivated')">Deactivate</a></td></tr>
+      <tr><td>IT Admin</td><td><span class="pill r">Super Admin</span></td><td><span class="pill g">TOTP ✓</span></td><td class="mono">now</td><td></td></tr>
+      </tbody></table></div>
+    <div class="panel"><div class="panel-h">Password policy</div>
+      <div style="padding:12px 14px;font-size:12.5px;color:var(--ink-soft)">Min 12 chars · upper + lower + digit + symbol · rotation every 90 days · lockout after 5 failed attempts.</div></div>
+  </div></div></div>
+  <p class="note"><b>Spec §7.6</b> — Invite by email, role assignment, deactivation and force-logout; configurable password policy.</p>`}
+];
+
+/* ================= app shell ================= */
+let mode='public', current='p_landing', device='desktop';
+let published=true;
+const allScreens=()=>mode==='public'?publicScreens:adminScreens;
+
+function buildRail(){
+  const list=document.getElementById('frameList');
+  const scr=allScreens();
+  list.innerHTML=`<div class="rail-group">${mode==='public'?'Investor portal · 10 frames':'Admin panel · 9 frames'}</div>`+
+    scr.map((s,i)=>`<button class="frame-item ${s.id===current?'on':''}" onclick="go('${s.id}')">
+      <span class="fnum">${String(i+1).padStart(2,'0')}</span>${s.label}</button>`).join('');
+}
+function go(id){
+  const inPublic=publicScreens.some(s=>s.id===id);
+  mode=inPublic?'public':'admin';
+  document.getElementById('modePublic').classList.toggle('on',mode==='public');
+  document.getElementById('modeAdmin').classList.toggle('on',mode==='admin');
+  current=id;
+  const s=allScreens().find(x=>x.id===id);
+  document.getElementById('screen').innerHTML=s.render();
+  document.getElementById('screen').className='screen'+(device==='mobile'?' mobile':'');
+  document.getElementById('crumb').innerHTML=`RTA Allotment Portal / <b>${mode==='public'?'Investor portal':'Admin panel'}</b> / ${s.label}`;
+  document.getElementById('rail').classList.remove('open');
+  buildRail();
+  document.querySelector('.canvas-scroll').scrollTop=0;
+}
+function setMode(m){mode=m;current=m==='public'?'p_landing':'a_login';go(current)}
+function setDevice(d){
+  device=d;
+  document.getElementById('devDesk').classList.toggle('on',d==='desktop');
+  document.getElementById('devMob').classList.toggle('on',d==='mobile');
+  document.getElementById('screen').className='screen'+(d==='mobile'?' mobile':'');
+}
+function togglePub(){
+  published=!published;
+  const b=document.getElementById('pubBtn');
+  if(published){b.className='btn g';b.textContent='● Published';toast('HHL IPO result is <b>live</b> on the public portal')}
+  else{b.className='btn s';b.textContent='○ Unpublished';toast('HHL IPO result <b>hidden</b> from the public portal')}
+}
+function runValidation(){document.getElementById('vrep').classList.add('show')}
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.innerHTML=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+/* ================= guided tour ================= */
+const tour=[
+ ['p_landing','One URL for everything the merchant banker publishes: hero shows the active issue, the notice strip is admin-controlled, and each module is one card. v1.1: Right Share Allotment removed; module numbering runs 01–07.'],
+ ['p_ipo','The core flow. Click a sample BOID chip to see all three explicitly-designed states: Allotted (applied + allotted units only), Sorry Not Allotted, and No Result Found. v1.1: issue price and refund amount are stored on upload but no longer shown publicly.'],
+ ['p_local','Same pattern, different key: the locally-affected quota is searched by application number. v1.1: refund amount removed from the public result.'],
+ ['p_apply','Company picker at the top — Mount NIMB ACE Cement (open) and Global College (new, also open). Click a card and the form re-renders with that company\'s price, kitta range, quotas, form number and prospectus. Admin published both issues from Issue master → Prospectus documents; anything published there shows up here automatically. Hit "Prefill sample applicant", then Submit.'],
+ ['p_auction','Auctions clear at bid-specific prices, so the result shows bid units, allotted units and bid price. v1.1: module renamed from "Auction / FPO" to "Auction"; payable amount removed from public display.'],
+ ['p_elig','Eligibility takes BOID OR shareholder number and returns shareholder name, holding kitta, right ratio and entitled units. v1.1: record date and application window removed from the public panel. Try SH-004521.'],
+ ['p_rts','RTS/RTA rejections: controlled rejection reasons plus a required "how to fix" action. The same component is parameterised to render Module 06.'],
+ ['p_ips','Bounced dividends — the highest-value module for investors. Failure reason plus reclaim instructions.'],
+ ['p_unclaimed','v1.1: table simplified to fiscal year and net pay only. The "Claim now" button submits a claim intent that routes to the RTA operations team.'],
+ ['a_login','Now the staff side. Email + password + mandatory TOTP for every admin user; sessions time out and every action lands in the audit log.'],
+ ['a_dash','Result-day at a glance: search volume, top issues, pending upload reviews.'],
+ ['a_company','Company master with soft-delete only — companies with issues can only be archived, never destroyed, so the audit trail stays intact.'],
+ ['a_issue','One record per event with the prospectus attached. v1.1: the new Prospectus documents panel lists every issue with its PDF, upload/replace controls, and a drop zone at the bottom. The file admin uploads here is exactly the PDF investors see on the Apply form declaration.'],
+ ['a_apps','The staff side of the application form. v1.1: click any App no. (crimson underline) or the View → button to open the full applicant profile — every field the investor filled, plus uploaded documents and the prospectus acknowledgment.'],
+ ['a_apps_detail','The full applicant profile — 8 grouped panels covering every field from the public form: applicant details, addresses (permanent + current), demat + bank, source of funds (if triggered), the 5-document KYC set with per-file review, declarations, verification history, and bottom action bar for Verify / Request docs / Reject workflows. Bottom-right: <b>Export to Excel + attached docs</b> bundles the .xlsx and all five uploaded files (citizenship front/back, PP photo, voucher, signature) into a single .zip.'],
+ ['a_upload','Click the drop zone: a 184k-row CSV is validated as a background job — format checks, duplicates, numeric checks. Removed display fields (issue price, refund amount, payable amount) remain optional columns on the template for audit.'],
+ ['a_review','The two-person rule: Operations uploaded, but only a Reviewer can publish. Versioned batches with reasons, and one-click rollback if bad data ever goes live.'],
+ ['a_audit','Every publish, edit, rollback and invite — actor, timestamp, object — filterable for SEBON audit readiness.'],
+ ['a_users','Invite by email, assign roles, force logout, deactivate; password policy is configurable. End of walkthrough — flip back to INVESTOR mode and try the searches yourself.']
+];
+let tourIdx=-1;
+function startTour(){tourIdx=0;showTour()}
+function tourStep(d){tourIdx+=d;if(tourIdx<0)tourIdx=0;if(tourIdx>=tour.length)return endTour();showTour()}
+function showTour(){
+  const [id,text]=tour[tourIdx];
+  go(id);
+  document.getElementById('capNum').textContent=`STEP ${tourIdx+1} / ${tour.length}`;
+  document.getElementById('capText').textContent=text;
+  document.getElementById('caption').classList.add('show');
+}
+function endTour(){tourIdx=-1;document.getElementById('caption').classList.remove('show')}
+
+go('p_landing');
+</script>
+</body>
+</html>
